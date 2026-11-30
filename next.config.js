@@ -57,6 +57,15 @@ const nextConfig = {
         protocol: "https",
         hostname: "*.supabase.co",
       },
+      {
+        protocol: "https",
+        hostname: "media.brillipoint.com",
+      },
+      {
+        // Interim public URL of the R2 buckets; remove once media.brillipoint.com is live.
+        protocol: "https",
+        hostname: "*.r2.dev",
+      },
     ],
   },
   env: {
