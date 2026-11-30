@@ -74,13 +74,13 @@ export const ReservationFinanceSection = ({
               <>
                 <div className={styles.financeRow}>
                   <span>Subtotal</span>
-                  <span className={styles.financeValue}>
+                  <span translate="no" className={styles.financeValue}>
                     {formatMoney(contract.subtotal)}
                   </span>
                 </div>
                 <div className={styles.financeRow}>
                   <span>Descuentos</span>
-                  <span className={styles.financeDiscount}>
+                  <span translate="no" className={styles.financeDiscount}>
                     –{formatMoney(contract.discountTotal)}
                   </span>
                 </div>
@@ -89,20 +89,21 @@ export const ReservationFinanceSection = ({
 
             <div className={styles.financeRow}>
               <span>Total del contrato</span>
-              <span className={styles.financeValue}>
+              <span translate="no" className={styles.financeValue}>
                 {formatMoney(contract.total)}
+                <span className={styles.moveValueText}> MXN</span>
               </span>
             </div>
 
             <div className={styles.financeRow}>
               <span>Pagos recibidos</span>
-              <span className={styles.financePaid}>–{formatMoney(paid)}</span>
+              <span translate="no" className={styles.financePaid}>–{formatMoney(paid)}</span>
             </div>
 
             {transportStatus === "quoted" && (
               <div className={styles.financeRow}>
                 <span>Traslado</span>
-                <span className={styles.financeValue}>
+                <span translate="no" className={styles.financeValue}>
                   +{formatMoney(transportAmount)}
                 </span>
               </div>
@@ -122,8 +123,9 @@ export const ReservationFinanceSection = ({
                 <div className={styles.totalLabel}>
                   Saldo a pagar el día del evento
                 </div>
-                <div className={styles.balanceValue}>
+                <div translate="no" className={styles.balanceValue}>
                   {formatMoney(balance)}
+                  <span className={styles.moveValueText}> MXN</span>
                   {transportStatus === "pending_quote" && (
                     <span className={styles.moveValueText}>
                       {" "}
@@ -133,6 +135,10 @@ export const ReservationFinanceSection = ({
                 </div>
               </div>
             )}
+
+            <div className={styles.emptySubText}>
+              Todos los precios están en pesos mexicanos (MXN).
+            </div>
 
             {transportStatus === "included" && (
               <div className={styles.emptySubText}>
@@ -156,7 +162,7 @@ export const ReservationFinanceSection = ({
                         <span>
                           Pago {idx + 1} · {formatPaymentDate(p.receivedAt ?? "")}
                         </span>
-                        <span className={styles.financeValue}>
+                        <span translate="no" className={styles.financeValue}>
                           {formatMoney(p.amount ?? 0)}
                         </span>
                       </div>

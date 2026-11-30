@@ -53,7 +53,7 @@ export const ReservationExtrasSection = ({
                         {isGift && <div className={styles.itemName}>Regalo</div>}
                       </div>
 
-                      <div style={{ flexShrink: 0, textAlign: "right" }}>
+                      <div translate="no" style={{ flexShrink: 0, textAlign: "right" }}>
                         {hasDiscount && (
                           <div
                             className={styles.itemPrice}
