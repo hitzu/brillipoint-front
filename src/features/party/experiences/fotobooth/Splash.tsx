@@ -202,12 +202,16 @@ const FotoBoothSplash = ({
         <div className={styles.splashDivider} />
 
         {isReady ? (
-          <div className={styles.splashIdentity}>
-            {honoreesNames && (
-              <div className={styles.splashName}>{honoreesNames}</div>
-            )}
-            {date && <div className={styles.splashDate}>{date}</div>}
-          </div>
+          // Reserve the identity slot only when there is an identity to show;
+          // hidden-identity events keep the logo at its original position.
+          (honoreesNames || date) && (
+            <div className={styles.splashIdentity}>
+              {honoreesNames && (
+                <div className={styles.splashName}>{honoreesNames}</div>
+              )}
+              {date && <div className={styles.splashDate}>{date}</div>}
+            </div>
+          )
         ) : (
           <div className={styles.splashStep}>
             {stepLabel ?? t("fiesta.splash.preparing")}

@@ -564,10 +564,11 @@
 .sessionPreviewControls {
   position: absolute;
   z-index: 12;
-  right: 8px;
-  bottom: 38px;
+  inset: 0 8px;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
 }
 
 .sessionPreviewControl {
@@ -583,6 +584,7 @@
   font-size: 25px;
   line-height: 1;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .sessionPreviewControl:focus-visible,
