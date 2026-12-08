@@ -32,3 +32,30 @@ test("the 'Compartir enlace' outline button (.btnSecondary) uses the page text r
   assert.match(rule, /(?:^|\n)\s*color:\s*var\(--ep-text,/);
   assert.doesNotMatch(rule, /color:\s*var\(--ep-secondary-btn-text/);
 });
+
+test("fallback welcome headings stay on one line at narrow widths without changing named event styles", () => {
+  const mirrorName = extractRule(css, ".mirrorName");
+  const emptyEventName = extractRule(css, ".emptyEventName");
+  const mirrorWelcome = extractRule(css, ".mirrorWelcome");
+  const emptyEventWelcome = extractRule(css, ".emptyEventWelcome");
+
+  assert.match(mirrorWelcome, /white-space:\s*nowrap/);
+  assert.match(mirrorWelcome, /font-size:\s*clamp\(/);
+  assert.match(mirrorWelcome, /max-width:\s*min\(800px,\s*92vw\)/);
+  assert.match(emptyEventWelcome, /white-space:\s*nowrap/);
+  assert.match(emptyEventWelcome, /font-size:\s*clamp\(/);
+  assert.match(mirrorName, /overflow-wrap:\s*anywhere/);
+  assert.match(emptyEventName, /overflow-wrap:\s*anywhere/);
+});
+
+test("session cards keep the overall fade compact and give timestamps their own readable backing", () => {
+  const gradient = extractRule(css, ".sessionGradient");
+  const time = extractRule(css, ".sessionTime");
+
+  assert.match(gradient, /height:\s*30px/);
+  assert.match(gradient, /0\.32\)\s*0%/);
+  assert.match(time, /color:\s*#fff/);
+  assert.match(time, /background:\s*rgba\(11,\s*11,\s*21,\s*0\.78\)/);
+  assert.match(time, /border-radius:/);
+  assert.doesNotMatch(time, /text-shadow|box-shadow/);
+});

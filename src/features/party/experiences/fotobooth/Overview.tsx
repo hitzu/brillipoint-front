@@ -223,6 +223,9 @@ const FotoBoothOverview = ({
 
   const dateLabel = formatOverviewDate(locale, eventData?.date);
   const albumPhrase = getAlbumPhrase(eventData);
+  const honoreeNames = eventData?.honoreesNames;
+  const hasHonoreeNames = Boolean(honoreeNames);
+  const heading = honoreeNames || t("overview.welcome");
 
   const handleSessionClick = (
     session: GallerySessionItem,
@@ -292,8 +295,14 @@ const FotoBoothOverview = ({
             {albumPhrase && (
               <p className={styles.mirrorPhrase}>{albumPhrase}</p>
             )}
-            <h1 className={styles.mirrorName}>
-              {eventData?.honoreesNames || t("overview.welcome")}
+            <h1
+              className={
+                hasHonoreeNames
+                  ? styles.mirrorName
+                  : `${styles.mirrorName} ${styles.mirrorWelcome}`
+              }
+            >
+              {heading}
             </h1>
             {dateLabel && <p className={styles.mirrorDate}>{dateLabel}</p>}
           </div>
@@ -320,8 +329,14 @@ const FotoBoothOverview = ({
               {albumPhrase && (
                 <p className={styles.emptyTitle}>{albumPhrase}</p>
               )}
-              <h1 className={styles.emptyEventName}>
-                {eventData?.honoreesNames || t("overview.welcome")}
+              <h1
+                className={
+                  hasHonoreeNames
+                    ? styles.emptyEventName
+                    : `${styles.emptyEventName} ${styles.emptyEventWelcome}`
+                }
+              >
+                {heading}
               </h1>
               {dateLabel && (
                 <p className={styles.emptyEventDate}>{dateLabel}</p>
