@@ -7,7 +7,8 @@ import {
   PublicEventResponse,
   EventPhraseResponse,
   GalleryResponse,
-  SessionResponse
+  SessionResponse,
+  SessionPreviewResponse,
 } from "../../interfaces";
 import { EventThemeResponse } from "../../features/party/types/themeContract";
 import { getFreshThemeRequestOptions } from "../../features/party/utils/freshThemeCache";
@@ -113,12 +114,14 @@ export const getPublicPhotosByEventToken = async (
 
 export const getEventGalleryV2 = async (
   token: string,
+  params: { limit?: number; cursor?: string } = {},
 ): Promise<GalleryResponse> => {
   const normalizedToken = encodeURIComponent(token);
 
-  const response = await axiosInstanceWithoutToken.get<GalleryResponse>(
-    `/sessions/gallery/${normalizedToken}`,
-  );
+  const path = `/sessions/gallery/${normalizedToken}`;
+  const response = Object.keys(params).length
+    ? await axiosInstanceWithoutToken.get<GalleryResponse>(path, { params })
+    : await axiosInstanceWithoutToken.get<GalleryResponse>(path);
 
   return response.data
 };
@@ -132,6 +135,16 @@ export const getEventGallerySessionV2 = async (
     `/sessions/${normalizedToken}`,
   );
 
+  return response.data;
+};
+
+export const getEventGallerySessionPreview = async (
+  token: string,
+): Promise<SessionPreviewResponse> => {
+  const normalizedToken = encodeURIComponent(token);
+  const response = await axiosInstanceWithoutToken.get<SessionPreviewResponse>(
+    `/sessions/${normalizedToken}/preview`,
+  );
   return response.data;
 };
 

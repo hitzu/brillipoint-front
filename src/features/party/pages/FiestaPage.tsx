@@ -25,6 +25,7 @@ import { isExpiredEventStatus } from "../utils/eventStatus";
 import { preloadImages } from "../utils/preloadImages";
 import { buildThemeVars } from "../utils/themeVars";
 import { useEventTheme } from "../hooks/useEventTheme";
+import { useFiestaSessionGallery } from "../hooks/useFiestaSessionGallery";
 import { isFreshThemeCacheEnabled } from "../utils/freshThemeCache";
 import { useSocialCtaViewModel } from "../hooks/useSocialCtaViewModel";
 import { useRewardPromoViewModel } from "../hooks/useRewardPromoViewModel";
@@ -68,6 +69,11 @@ function FiestaPage({ eventToken }: { eventToken?: string }) {
   const [showSplash, setShowSplash] = useState(true);
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState<GallerySessionItem[]>([]);
+  const [galleryPage, setGalleryPage] = useState<{
+    pageToken: string | null;
+    nextCursor: string | null;
+    hasMore: boolean;
+  }>({ pageToken: null, nextCursor: null, hasMore: false });
   const [eventData, setEventData] = useState<SessionEventData | null>(null);
   const [isEmpty, setIsEmpty] = useState(false);
   const [error, setError] = useState(false);
@@ -80,15 +86,38 @@ function FiestaPage({ eventToken }: { eventToken?: string }) {
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
   const hasTrackedGalleryOpened = useRef(false);
+  const galleryRequestId = useRef(0);
   const source = readSourceFromRouter(router);
   const resolvedEventToken =
     eventToken ||
     getQueryValue(router.query.eventToken) ||
     getFiestaTokenFromPath(router.asPath);
+  const galleryTokenRef = useRef<string | undefined>(resolvedEventToken);
+  galleryTokenRef.current = resolvedEventToken;
   const freshTheme = isFreshThemeCacheEnabled(
     router.isReady,
     router.query.cache,
   );
+
+  const sessionGallery = useFiestaSessionGallery(resolvedEventToken || "", {
+    pageToken: galleryPage.pageToken,
+    hasMore: galleryPage.hasMore,
+    nextCursor: galleryPage.nextCursor,
+    existingSessionTokens: sessions.map((session) => session.sessionToken),
+    onPage: (page) => {
+      setSessions((current) => {
+        const seen = new Set(current.map((session) => session.sessionToken));
+        return current.concat(
+          page.sessions.filter((session) => {
+            if (seen.has(session.sessionToken)) return false;
+            seen.add(session.sessionToken);
+            return true;
+          }),
+        );
+      });
+      if (page.sessions.length > 0) setIsEmpty(false);
+    },
+  });
 
   const preloadGalleryCovers = async (
     gallerySessions: GallerySessionItem[],
@@ -97,28 +126,30 @@ function FiestaPage({ eventToken }: { eventToken?: string }) {
       .map((session) => session.coverPhoto)
       .filter(Boolean);
     const criticalCoverUrls = coverUrls.slice(0, CRITICAL_COVER_COUNT);
-    const backgroundCoverUrls = coverUrls.slice(CRITICAL_COVER_COUNT);
 
     if (criticalCoverUrls.length > 0) {
       setSplashStep("fiesta.splash.revealing");
       await preloadImages(criticalCoverUrls);
     }
-
-    if (backgroundCoverUrls.length > 0) {
-      void preloadImages(backgroundCoverUrls);
-    }
   };
 
   const fetchGallery = async () => {
     if (!resolvedEventToken) return;
+    const requestId = ++galleryRequestId.current;
+    const requestToken = resolvedEventToken;
 
     try {
       setSplashStep("fiesta.splash.findingPhotos");
-      const data = await getEventGalleryV2(resolvedEventToken);
+      const data = await getEventGalleryV2(resolvedEventToken, { limit: 16 });
+      if (
+        requestId !== galleryRequestId.current ||
+        galleryTokenRef.current !== requestToken
+      ) return;
       setEventData(maskHiddenEventIdentity(data.event));
 
       if (isExpiredEventStatus(data.event.status)) {
         setSessions([]);
+        setGalleryPage({ pageToken: requestToken, nextCursor: null, hasMore: false });
         setIsEmpty(false);
         setIsExpired(true);
         setError(false);
@@ -129,14 +160,27 @@ function FiestaPage({ eventToken }: { eventToken?: string }) {
       setIsExpired(false);
       setSessions(data.sessions);
       setIsEmpty(data.sessions.length === 0);
+      setGalleryPage({
+        pageToken: requestToken,
+        nextCursor: data.nextCursor ?? null,
+        hasMore: Boolean(data.hasMore && data.nextCursor),
+      });
       setError(false);
 
       setSplashStep("fiesta.splash.arranging");
       await preloadGalleryCovers(data.sessions);
-      setLoading(false);
+      if (
+        requestId === galleryRequestId.current &&
+        galleryTokenRef.current === requestToken
+      ) setLoading(false);
     } catch {
-      setError(true);
-      setLoading(false);
+      if (
+        requestId === galleryRequestId.current &&
+        galleryTokenRef.current === requestToken
+      ) {
+        setError(true);
+        setLoading(false);
+      }
     }
   };
 
@@ -362,6 +406,10 @@ function FiestaPage({ eventToken }: { eventToken?: string }) {
           eventData?.eventToken ? handleViewAllPhotos : undefined
         }
         isViewAllPhotosLoading={allPhotosLoading}
+        hasMoreSessions={sessionGallery.hasMore}
+        isLoadingMoreSessions={sessionGallery.isLoadingMore}
+        hasMoreSessionsError={sessionGallery.error}
+        onLoadMoreSessions={sessionGallery.loadMore}
         theme={theme}
         socialCta={socialCta}
       />

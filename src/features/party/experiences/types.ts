@@ -47,6 +47,10 @@ export interface OverviewProps {
   isViewAllPhotosLoading?: boolean;
   theme?: EventPageTheme;
   socialCta?: SocialCtaViewModel | null;
+  hasMoreSessions?: boolean;
+  isLoadingMoreSessions?: boolean;
+  hasMoreSessionsError?: boolean;
+  onLoadMoreSessions?: () => void | Promise<void>;
 }
 
 export interface ExperienceConfig {

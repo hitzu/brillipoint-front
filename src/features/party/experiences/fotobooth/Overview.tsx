@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styles from "@assets/css/fotobooth-overview.module.css";
 import { SocialCta, SocialPlatform } from "../../components/SocialCta";
 import {
@@ -12,6 +12,7 @@ import { useT } from "../../i18n/LocaleProvider";
 import { formatOverviewDate } from "../../utils/formatOverviewDate";
 import { AnalyticsAction } from "../../../../interfaces";
 import { trackEvent } from "../../../../api/services/eventAnalyticsService";
+import SessionPreviewCard from "./SessionPreviewCard";
 
 // ─── Icons (solo los que usa Overview directamente) ──────────────────────────
 
@@ -46,29 +47,6 @@ const IconChevronDown = () => (
     strokeLinejoin="round"
   >
     <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
-
-const IconStack = () => (
-  <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-    <rect
-      x="1.5"
-      y="3.5"
-      width="8"
-      height="6.5"
-      rx="1.5"
-      stroke="var(--ep-primary-btn-bg, #111827)"
-      strokeWidth="1.3"
-    />
-    <rect
-      x="3"
-      y="2"
-      width="8"
-      height="6.5"
-      rx="1.5"
-      stroke="var(--ep-primary-btn-bg, rgba(17,24,39,0.4))"
-      strokeWidth="1.1"
-    />
   </svg>
 );
 
@@ -137,29 +115,6 @@ const MirrorOrnament = () => (
   </div>
 );
 
-// ─── Session card ─────────────────────────────────────────────────────────────
-
-const SessionCard = ({
-  session,
-  onClick,
-}: {
-  session: GallerySessionItem;
-  onClick: () => void;
-}) => (
-  <button className={styles.sessionCard} onClick={onClick}>
-    {session.coverPhoto ? (
-      <img src={session.coverPhoto} alt="" className={styles.sessionCover} />
-    ) : (
-      <div className={styles.sessionPlaceholder} />
-    )}
-    <div className={styles.collectionBadge}>
-      <IconStack />
-    </div>
-    <div className={styles.sessionGradient} />
-    {session.time && <div className={styles.sessionTime}>{session.time}</div>}
-  </button>
-);
-
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 const getAlbumPhrase = (eventData: SessionEventData | null) =>
@@ -178,19 +133,26 @@ const FotoBoothOverview = ({
   isViewAllPhotosLoading = false,
   theme,
   socialCta,
+  hasMoreSessions = false,
+  isLoadingMoreSessions = false,
+  hasMoreSessionsError = false,
+  onLoadMoreSessions,
 }: OverviewProps) => {
   const { locale, t } = useT();
   const isEmpty = sessions.length === 0;
   const coverUrls = sessions
     .map((s) => s.coverPhoto)
     .filter(Boolean) as string[];
-  const slideCount = Math.max(coverUrls.length, 1);
+  const heroCoverUrls = coverUrls.slice(0, 10);
+  const slideCount = Math.max(heroCoverUrls.length, 1);
 
   const [activeSlide, setActiveSlide] = useState(0);
+  const [activeSessionToken, setActiveSessionToken] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (coverUrls.length <= 1) return;
+    if (heroCoverUrls.length <= 1) return;
     const interval = setInterval(
       () => setActiveSlide((s) => (s + 1) % slideCount),
       3200,
@@ -198,6 +160,44 @@ const FotoBoothOverview = ({
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slideCount]);
+
+  useEffect(() => {
+    if (
+      activeSessionToken &&
+      !sessions.some((session) => session.sessionToken === activeSessionToken)
+    ) {
+      setActiveSessionToken(null);
+    }
+  }, [activeSessionToken, sessions]);
+
+  useEffect(() => {
+    if (
+      !hasMoreSessions ||
+      isLoadingMoreSessions ||
+      hasMoreSessionsError ||
+      !onLoadMoreSessions ||
+      !loadMoreSentinelRef.current ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void onLoadMoreSessions();
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    observer.observe(loadMoreSentinelRef.current);
+    return () => observer.disconnect();
+  }, [
+    hasMoreSessions,
+    hasMoreSessionsError,
+    isLoadingMoreSessions,
+    onLoadMoreSessions,
+  ]);
 
   const handleShare = async () => {
     await onShare();
@@ -275,8 +275,8 @@ const FotoBoothOverview = ({
       <LanguageToggle variant="floating" />
       {!isEmpty && (
         <section className={styles.mirrorHero}>
-          {coverUrls.length > 0 ? (
-            coverUrls.map((url, i) => (
+          {heroCoverUrls.length > 0 ? (
+            heroCoverUrls.map((url, i) => (
               <div
                 key={i}
                 className={styles.mirrorSlide}
@@ -368,13 +368,55 @@ const FotoBoothOverview = ({
             )}
             <div className={styles.sessionsGrid}>
               {sessions.map((session, sessionIndex) => (
-                <SessionCard
-                  key={session.sessionToken}
+                <SessionPreviewCard
+                  key={`${eventToken}:${session.sessionToken}`}
                   session={session}
-                  onClick={() => handleSessionClick(session, sessionIndex)}
+                  eventToken={eventToken}
+                  active={activeSessionToken === session.sessionToken}
+                  labels={{
+                    previous: t("overview.previousSessionPhoto"),
+                    next: t("overview.nextSessionPhoto"),
+                    loading: t("overview.loadingPhotos"),
+                    retry: t("overview.retrySessions"),
+                    openSession: t("overview.openSession"),
+                    photoPosition: (current, total) =>
+                      t("overview.sessionPhotoPosition", { current, total }),
+                  }}
+                  onActivate={setActiveSessionToken}
+                  onSelect={() => handleSessionClick(session, sessionIndex)}
                 />
               ))}
             </div>
+            {hasMoreSessions && (
+              <div className={styles.sessionsPagination}>
+                <div
+                  ref={loadMoreSentinelRef}
+                  className={styles.sessionsPaginationSentinel}
+                  aria-hidden="true"
+                />
+                {hasMoreSessionsError && (
+                  <p className={styles.sessionsPaginationError} role="alert">
+                    {t("overview.sessionsLoadError")}
+                  </p>
+                )}
+                {isLoadingMoreSessions && (
+                  <p className={styles.sessionsPaginationStatus} role="status">
+                    {t("overview.loadingSessions")}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  className={styles.sessionsPaginationButton}
+                  onClick={() => void onLoadMoreSessions?.()}
+                  disabled={isLoadingMoreSessions}
+                  aria-busy={isLoadingMoreSessions}
+                >
+                  {hasMoreSessionsError
+                    ? t("overview.retrySessions")
+                    : t("overview.loadMoreSessions")}
+                </button>
+              </div>
+            )}
           </>
         )}
 

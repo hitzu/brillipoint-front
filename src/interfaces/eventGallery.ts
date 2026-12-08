@@ -64,4 +64,10 @@ export interface GallerySessionItem {
 export interface GalleryResponse {
   event: SessionEventData;
   sessions: GallerySessionItem[];
+  hasMore?: boolean;
+  nextCursor?: string | null;
+}
+
+export interface SessionPreviewResponse {
+  photos: SessionPhoto[];
 }
