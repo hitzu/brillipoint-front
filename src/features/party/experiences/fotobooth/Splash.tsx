@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import logoExperience from "@assets/images/logo-experience-white.png";
 import styles from "@assets/css/fotobooth.module.css";
@@ -10,6 +10,8 @@ import { resolveImageAlt } from "../../theme/resolveImageAlt";
 import { resolveSplashLayout } from "../../theme/resolveSplashLayout";
 import { CONFETTI_SHAPE_ICON } from "../../components/ConfettiShapeIcons";
 import { useT } from "../../i18n/LocaleProvider";
+import { preloadImages } from "../../utils/preloadImages";
+import { createSplashImageGate } from "../../utils/splashImageGate";
 
 const FotoBoothSplash = ({
   honoreesNames,
@@ -24,12 +26,38 @@ const FotoBoothSplash = ({
   decorations,
 }: SplashProps) => {
   const { locale, t } = useT();
+  const [visible, setVisible] = useState(false);
+  const [loadedImages, setLoadedImages] = useState<Record<string, boolean>>({});
+  const gate = useRef<ReturnType<typeof createSplashImageGate> | null>(null);
+  const backgroundUrl = images?.background?.url;
+  const coverUrl = images?.cover?.url;
+  const emblemUrl = theme?.splashEmblemUrl;
+
   useEffect(() => {
-    if (!canFinish) return;
+    const current = createSplashImageGate(
+      () => setVisible(true),
+      preloadImages,
+      (expire) => {
+        const timer = setTimeout(expire, 3000);
+        return () => clearTimeout(timer);
+      },
+    );
+    gate.current = current;
+    return () => { current.dispose(); gate.current = null; };
+  }, []);
+
+  useEffect(() => {
+    if (canFinish) {
+      gate.current?.setTheme([backgroundUrl, coverUrl, emblemUrl].filter((url): url is string => Boolean(url)));
+    }
+  }, [canFinish, backgroundUrl, coverUrl, emblemUrl]);
+
+  useEffect(() => {
+    if (!visible) return;
     const timeout = setTimeout(onComplete, duration);
     return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canFinish]);
+  }, [visible]);
 
   const showConfetti = shouldRenderDecoration(decorations, "confetti");
 
@@ -91,17 +119,22 @@ const FotoBoothSplash = ({
       <img
         src={cover.url}
         alt={resolveImageAlt(cover.alt, locale)}
-        className={styles.splashCoverImage}
+        className={`${styles.splashCoverImage} ${styles.splashImage} ${loadedImages[cover.url] ? styles.splashImageLoaded : ""}`}
+        onLoad={() => setLoadedImages((current) => ({ ...current, [cover.url]: true }))}
       />
     </div>
   );
+
+  if (!visible) {
+    return <div className={styles.splashWaiting} role="status" aria-label={stepLabel ?? t("fiesta.splash.preparing")} />;
+  }
 
   return (
     <div
       className={
         layout.hasBackground
-          ? `${styles.screen} ${styles.splashHasBackground}`
-          : styles.screen
+          ? `${styles.screen} ${styles.splashHasBackground} ${styles.splashReveal}`
+          : `${styles.screen} ${styles.splashReveal}`
       }
       style={theme ? buildThemeVars(theme) : undefined}
     >
@@ -109,7 +142,8 @@ const FotoBoothSplash = ({
         <img
           src={background.url}
           alt={resolveImageAlt(background.alt, locale)}
-          className={styles.splashBackgroundImage}
+          className={`${styles.splashBackgroundImage} ${styles.splashImage} ${loadedImages[background.url] ? styles.splashImageLoaded : ""}`}
+          onLoad={() => setLoadedImages((current) => ({ ...current, [background.url]: true }))}
         />
       )}
       {layout.showScrim && <div className={styles.splashScrim} />}
@@ -148,13 +182,11 @@ const FotoBoothSplash = ({
           }
         >
           {theme?.splashEmblemUrl ? (
-            <Image
+            <img
               src={theme.splashEmblemUrl}
               alt={honoreesNames ?? "Brillipoint"}
-              fill
-              sizes="108px"
-              className={styles.splashEmblemImage}
-              priority
+              className={`${styles.splashEmblemImage} ${styles.splashImage} ${loadedImages[theme.splashEmblemUrl] ? styles.splashImageLoaded : ""}`}
+              onLoad={() => setLoadedImages((current) => ({ ...current, [theme.splashEmblemUrl!]: true }))}
             />
           ) : (
             <Image
@@ -170,13 +202,12 @@ const FotoBoothSplash = ({
         <div className={styles.splashDivider} />
 
         {isReady ? (
-          <>
+          <div className={styles.splashIdentity}>
             {honoreesNames && (
               <div className={styles.splashName}>{honoreesNames}</div>
             )}
-
             {date && <div className={styles.splashDate}>{date}</div>}
-          </>
+          </div>
         ) : (
           <div className={styles.splashStep}>
             {stepLabel ?? t("fiesta.splash.preparing")}

@@ -1566,3 +1566,32 @@
     flex-direction: column;
   }
 }
+
+/* Keep the initial wait empty; reserve each themed image slot until it loads. */
+.splashWaiting {
+  position: fixed;
+  inset: 0;
+  background: #fff;
+}
+.splashReveal { animation: splashFadeIn 0.4s ease both; }
+.splashImage { opacity: 0; transition: opacity 0.4s ease; }
+.splashImageLoaded { opacity: 1; }
+@keyframes splashFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .splashReveal { animation: none; }
+  .splashImage { transition: none; }
+}
+
+/* Identity can arrive after the theme; its reserved space must not move the logo. */
+.splashIdentity {
+  height: 112px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+.splashEmblemImage { width: 100%; height: 100%; }
+.splashReveal .splashLogoRing,
+.splashReveal .splashName,
+.splashReveal .splashDate { animation: none; }

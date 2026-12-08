@@ -97,6 +97,7 @@ try {
     "src/features/party/i18n/localeStorage.ts",
     "src/features/party/i18n/__tests__/i18n.test.ts",
     "src/features/party/i18n/__tests__/localeStorage.test.ts",
+    "src/features/party/utils/__tests__/splashImageGate.test.ts",
     "src/features/party/utils/__tests__/eventStatus.test.ts",
     "src/features/party/utils/__tests__/freshThemeCache.test.ts",
     "src/features/party/utils/__tests__/mediaActions.test.ts",
