@@ -49,6 +49,5 @@ export type PrepProfileUploadUrlResponse = {
   path: string;
   signedUrl: string;
   token: string;
-  publicUrl: string;
 };
 

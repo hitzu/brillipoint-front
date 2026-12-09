@@ -194,6 +194,21 @@ export function PreparationSection({
     answersRef.current = answers;
   }, [answers]);
   const [locked, setLocked] = useState<Record<string, boolean>>({});
+  // Uploaded files are private: until the next signed read, show the local file.
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>(
+    {},
+  );
+  const localPreviewsRef = useRef<Record<string, string>>({});
+  useEffect(() => {
+    localPreviewsRef.current = localPreviews;
+  }, [localPreviews]);
+  useEffect(() => {
+    return () => {
+      Object.values(localPreviewsRef.current).forEach((u) =>
+        URL.revokeObjectURL(u),
+      );
+    };
+  }, []);
   const [pendingChanges, setPendingChanges] = useState<
     PrepProfileAnswerPatchItem[]
   >([]);
@@ -393,7 +408,7 @@ export function PreparationSection({
     asset: PrepAssetMetadata | undefined,
   ): string | null => {
     if (!asset) return null;
-    return asset.url ?? null;
+    return asset.url ?? localPreviews[asset.path] ?? null;
   };
 
   const isImageMime = (mime: string | undefined): boolean => {
@@ -615,11 +630,11 @@ export function PreparationSection({
           mime,
         });
 
-        uploaded.push({
-          path: uploadInfo.path,
-          mime,
-          url: uploadInfo.publicUrl,
-        });
+        setLocalPreviews((prev) => ({
+          ...prev,
+          [uploadInfo.path]: URL.createObjectURL(f),
+        }));
+        uploaded.push({ path: uploadInfo.path, mime });
       }
 
       const nextValue = params.computeNextValue(uploaded);
