@@ -36,12 +36,19 @@ export interface EventV2 {
   eventTheme?: EventThemes;
   themeOverrides?: ThemeOverrides | null;
   galleryStatus: EventGalleryStatus;
+  /** Missing on responses from an API that predates the field: treat as "private". */
+  galleryVisibility?: EventGalleryVisibility;
   activePhotoCount: number;
 }
 
 export const EVENT_GALLERY_STATUSES = ["auto", "demo"] as const;
 
 export type EventGalleryStatus = (typeof EVENT_GALLERY_STATUSES)[number];
+
+/** Who the gallery is for: "public" hides the gallery access in /mis-fotos. */
+export const EVENT_GALLERY_VISIBILITIES = ["private", "public"] as const;
+
+export type EventGalleryVisibility = (typeof EVENT_GALLERY_VISIBILITIES)[number];
 
 export interface CreateEventPayload {
   contractId: number;
@@ -64,6 +71,7 @@ export interface UpdateEventPayload {
   photoCount?: number;
   themeOverrides?: ThemeOverrides | null;
   galleryStatus?: EventGalleryStatus;
+  galleryVisibility?: EventGalleryVisibility;
 }
 
 export type EventPhraseResponse = {

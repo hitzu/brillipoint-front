@@ -1,4 +1,5 @@
 import { EventThemes } from "./eventThemes";
+import type { EventGalleryVisibility } from "./events";
 
 export const EVENT_ACCESS_STATUS = {
   ACTIVE: "active",
@@ -41,6 +42,8 @@ export interface SessionEventData {
   eventType?: string;
   eventTheme?: SessionEventTheme;
   status?: GalleryStatus;
+  /** Sent by GET /sessions/:sessionToken only; absent means "private". */
+  galleryVisibility?: EventGalleryVisibility;
 }
 
 export interface SessionResponse {

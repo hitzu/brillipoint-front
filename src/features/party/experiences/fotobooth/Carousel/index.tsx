@@ -49,6 +49,7 @@ const FotoBoothCarousel = (props: CarouselProps) => {
     isSuccessCtaOpen,
     items,
     shareFallbackPreviewUrl,
+    showGalleryAccess,
     successCtaSource,
   } = useFotoBoothCarousel(props);
 
@@ -75,6 +76,7 @@ const FotoBoothCarousel = (props: CarouselProps) => {
         canOpenGallery={canOpenGallery}
         currentIndex={index}
         onOpenGallery={handleOpenGallery}
+        showGalleryLink={showGalleryAccess}
         totalItems={items.length}
       />
 
@@ -115,10 +117,12 @@ const FotoBoothCarousel = (props: CarouselProps) => {
         onShare={handleShare}
       />
 
-      <ViewAllPhotosButton
-        disabled={!canOpenGallery}
-        onClick={handleOpenGallery}
-      />
+      {showGalleryAccess && (
+        <ViewAllPhotosButton
+          disabled={!canOpenGallery}
+          onClick={handleOpenGallery}
+        />
+      )}
 
       <SaveActionsHint targetRef={actionBarRef} />
 

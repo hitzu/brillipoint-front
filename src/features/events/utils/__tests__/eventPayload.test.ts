@@ -74,6 +74,21 @@ describe("buildCreateEventPayload", () => {
       expect(payload).not.toHaveProperty(deprecatedKey);
     });
   });
+
+  it("does not send the gallery visibility when creating an event", () => {
+    const payload = buildCreateEventPayload({
+      contractId: "10",
+      key: "20",
+      eventType: "3",
+      eventThemeId: "",
+      honoreesNames: "Ana y Luis",
+      albumPhrase: "",
+      delegateName: "",
+      photoCount: "",
+    });
+
+    expect(payload).not.toHaveProperty("galleryVisibility");
+  });
 });
 
 describe("buildUpdateEventPayload", () => {
@@ -87,6 +102,7 @@ describe("buildUpdateEventPayload", () => {
       delegateName: "Maria",
       photoCount: "3",
       galleryStatus: "demo",
+      galleryVisibility: "public",
     });
 
     expect(payload).toEqual({
@@ -98,6 +114,7 @@ describe("buildUpdateEventPayload", () => {
       delegateName: "Maria",
       photoCount: 3,
       galleryStatus: "demo",
+      galleryVisibility: "public",
     });
   });
 
@@ -111,9 +128,26 @@ describe("buildUpdateEventPayload", () => {
       delegateName: "",
       photoCount: "",
       galleryStatus: "auto",
+      galleryVisibility: "private",
     });
 
     expect(payload.galleryStatus).toBe("auto");
+  });
+
+  it("always sends galleryVisibility so a public event can go back to private", () => {
+    const payload = buildUpdateEventPayload({
+      key: "20",
+      eventType: "3",
+      eventThemeId: "",
+      honoreesNames: "Ana y Luis",
+      albumPhrase: "",
+      delegateName: "",
+      photoCount: "",
+      galleryStatus: "auto",
+      galleryVisibility: "private",
+    });
+
+    expect(payload.galleryVisibility).toBe("private");
   });
 
   it("never includes deprecated fields", () => {
@@ -126,6 +160,7 @@ describe("buildUpdateEventPayload", () => {
       delegateName: "",
       photoCount: "",
       galleryStatus: "auto",
+      galleryVisibility: "private",
     });
 
     DEPRECATED_KEYS.forEach((deprecatedKey) => {

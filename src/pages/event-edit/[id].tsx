@@ -8,7 +8,9 @@ import {
   EventV2,
   EventThemes,
   EVENT_GALLERY_STATUSES,
+  EVENT_GALLERY_VISIBILITIES,
   EventGalleryStatus,
+  EventGalleryVisibility,
   GetEventTypesResponse,
 } from "../../interfaces";
 import {
@@ -33,6 +35,7 @@ interface EventFormValues {
   delegateName: string;
   photoCount: string;
   galleryStatus: EventGalleryStatus;
+  galleryVisibility: EventGalleryVisibility;
 }
 
 const PHOTO_COUNT_OPTIONS = ["1", "2", "3", "4", "5"];
@@ -40,6 +43,11 @@ const PHOTO_COUNT_OPTIONS = ["1", "2", "3", "4", "5"];
 const GALLERY_STATUS_LABELS: Record<EventGalleryStatus, string> = {
   auto: "Automático (vence a los 30 días)",
   demo: "Demo de ventas (visible aunque esté vencida)",
+};
+
+const GALLERY_VISIBILITY_LABELS: Record<EventGalleryVisibility, string> = {
+  private: "Privado",
+  public: "Público",
 };
 
 const validationSchema = yup.object().shape({
@@ -56,6 +64,10 @@ const validationSchema = yup.object().shape({
     .mixed<EventGalleryStatus>()
     .oneOf([...EVENT_GALLERY_STATUSES])
     .required("El estado de la galería es requerido"),
+  galleryVisibility: yup
+    .mixed<EventGalleryVisibility>()
+    .oneOf([...EVENT_GALLERY_VISIBILITIES])
+    .required("La visibilidad de la galería es requerida"),
 });
 
 const EventEdit = () => {
@@ -85,6 +97,7 @@ const EventEdit = () => {
       delegateName: "",
       photoCount: "2",
       galleryStatus: "auto",
+      galleryVisibility: "private",
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -121,6 +134,7 @@ const EventEdit = () => {
             photoCount:
               event.photoCount != null ? String(event.photoCount) : "2",
             galleryStatus: event.galleryStatus ?? "auto",
+            galleryVisibility: event.galleryVisibility ?? "private",
           });
           setContractLabel(`#${event.contractId}`);
           getContractById(event.contractId)
@@ -468,6 +482,35 @@ const EventEdit = () => {
                           demo no mostrará nada.
                         </Alert>
                       )}
+                    </Form.Group>
+                  </Col>
+                  <Col md={12}>
+                    <Form.Group className="mb-3">
+                      <Form.Label>Visibilidad de la galería</Form.Label>
+                      <Form.Text className="text-muted d-block mb-1">
+                        Público: para eventos donde los invitados no se
+                        conocen (expos, tianguis). /mis-fotos deja de ofrecer
+                        la galería del evento.
+                      </Form.Text>
+                      <Form.Select
+                        name="galleryVisibility"
+                        value={formik.values.galleryVisibility}
+                        onChange={formik.handleChange}
+                        onBlur={formik.handleBlur("galleryVisibility")}
+                        isInvalid={
+                          formik.touched.galleryVisibility &&
+                          !!formik.errors.galleryVisibility
+                        }
+                      >
+                        {EVENT_GALLERY_VISIBILITIES.map((visibility) => (
+                          <option key={visibility} value={visibility}>
+                            {GALLERY_VISIBILITY_LABELS[visibility]}
+                          </option>
+                        ))}
+                      </Form.Select>
+                      <Form.Control.Feedback type="invalid">
+                        {formik.errors.galleryVisibility}
+                      </Form.Control.Feedback>
                     </Form.Group>
                   </Col>
                 </Row>

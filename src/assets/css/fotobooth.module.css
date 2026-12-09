@@ -393,6 +393,8 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  /* Stays on the right even when the gallery link is not rendered. */
+  margin-left: auto;
 }
 
 .carouselLogo {

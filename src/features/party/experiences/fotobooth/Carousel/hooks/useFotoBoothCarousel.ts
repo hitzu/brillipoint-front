@@ -83,6 +83,9 @@ export const useFotoBoothCarousel = ({
   const canNavigate = normalizedItems.length > 1;
   const resolvedEventToken = eventToken ?? eventData.eventToken;
   const canOpenGallery = Boolean(resolvedEventToken);
+  // A public event (guests do not know each other) offers no access to the
+  // event gallery. The event token stays: the event theme loads with it.
+  const showGalleryAccess = eventData.galleryVisibility !== "public";
   const formattedDate = eventData.date
     ? formatEventDate(formatDate, eventData.date)
     : "";
@@ -278,6 +281,7 @@ export const useFotoBoothCarousel = ({
     activeItemState,
     canNavigate,
     canOpenGallery,
+    showGalleryAccess,
     closeShareFallback,
     closeSuccessCta,
     formattedDate,

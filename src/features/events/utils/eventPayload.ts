@@ -1,6 +1,7 @@
 import {
   CreateEventPayload,
   EventGalleryStatus,
+  EventGalleryVisibility,
   UpdateEventPayload,
 } from "../../../interfaces";
 
@@ -24,6 +25,7 @@ export interface UpdateEventFormValues {
   delegateName: string;
   photoCount: string;
   galleryStatus: EventGalleryStatus;
+  galleryVisibility: EventGalleryVisibility;
 }
 
 export const buildCreateEventPayload = (
@@ -50,4 +52,5 @@ export const buildUpdateEventPayload = (
   ...(values.delegateName.trim() ? { delegateName: values.delegateName } : {}),
   ...(values.photoCount ? { photoCount: Number(values.photoCount) } : {}),
   galleryStatus: values.galleryStatus,
+  galleryVisibility: values.galleryVisibility,
 });
