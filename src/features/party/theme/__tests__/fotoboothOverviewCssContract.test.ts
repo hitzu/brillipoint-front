@@ -5,7 +5,7 @@ import test from "node:test";
 
 const cssPath = join(
   process.cwd(),
-  "src/assets/css/fotobooth-overview.module.css",
+  "src/assets/css/fotobooth-overview.module.css"
 );
 const css = readFileSync(cssPath, "utf8");
 
@@ -13,7 +13,7 @@ const css = readFileSync(cssPath, "utf8");
 // `.mirrorActions .btnSecondary` or `.btnSecondary:active` variants).
 const extractRule = (source: string, selector: string) => {
   const pattern = new RegExp(
-    `(?:^|\\n)${selector.replace(/[.[\]]/g, "\\$&")}\\s*\\{([^}]*)\\}`,
+    `(?:^|\\n)${selector.replace(/[.[\]]/g, "\\$&")}\\s*\\{([^}]*)\\}`
   );
   const match = pattern.exec(source);
   if (!match) {
@@ -33,7 +33,7 @@ test("the 'Compartir enlace' outline button (.btnSecondary) uses the page text r
   assert.doesNotMatch(rule, /color:\s*var\(--ep-secondary-btn-text/);
 });
 
-test("fallback welcome headings stay on one line at narrow widths without changing named event styles", () => {
+test("welcome headings stay on one line and event names wrap only between words", () => {
   const mirrorName = extractRule(css, ".mirrorName");
   const emptyEventName = extractRule(css, ".emptyEventName");
   const mirrorWelcome = extractRule(css, ".mirrorWelcome");
@@ -44,8 +44,14 @@ test("fallback welcome headings stay on one line at narrow widths without changi
   assert.match(mirrorWelcome, /max-width:\s*min\(800px,\s*92vw\)/);
   assert.match(emptyEventWelcome, /white-space:\s*nowrap/);
   assert.match(emptyEventWelcome, /font-size:\s*clamp\(/);
-  assert.match(mirrorName, /overflow-wrap:\s*anywhere/);
-  assert.match(emptyEventName, /overflow-wrap:\s*anywhere/);
+  for (const rule of [mirrorName, emptyEventName]) {
+    assert.match(rule, /overflow-wrap:\s*normal/);
+    assert.match(rule, /width:\s*100%/);
+    assert.doesNotMatch(
+      rule,
+      /(?:line-clamp|text-overflow|white-space:\s*nowrap)/
+    );
+  }
 });
 
 test("session cards keep the overall fade compact and give timestamps their own readable backing", () => {

@@ -181,15 +181,16 @@
 }
 
 .mirrorName {
-  max-width: min(800px, 92vw);
+  width: 100%;
+  max-width: 800px;
   margin: 0;
   color: #fff;
   font-family: var(--ep-font-heading, "Dancing Script"), cursive;
-  font-size: clamp(72px, 17vw, 142px);
+  font-size: clamp(4.5rem, 17vw, 8.875rem);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 0.92;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
   text-shadow: 0 5px 22px rgba(0, 0, 0, 0.45);
 }
 
@@ -772,6 +773,7 @@
 }
 
 .emptyEventInfo {
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -791,9 +793,11 @@
 }
 
 .emptyEventName {
+  width: 100%;
+  max-width: 100%;
   margin: 0;
   font-family: var(--ep-font-heading, "Dancing Script"), cursive;
-  font-size: clamp(44px, 13vw, 72px);
+  font-size: clamp(2.75rem, 13vw, 4.5rem);
   font-weight: 700;
   line-height: 0.95;
   background: linear-gradient(
@@ -804,7 +808,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 
 .emptyEventWelcome {

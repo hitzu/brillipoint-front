@@ -13,6 +13,7 @@ import { formatOverviewDate } from "../../utils/formatOverviewDate";
 import { AnalyticsAction } from "../../../../interfaces";
 import { trackEvent } from "../../../../api/services/eventAnalyticsService";
 import SessionPreviewCard from "./SessionPreviewCard";
+import { fitEventHeading } from "../../utils/fitEventHeading";
 
 // ─── Icons (solo los que usa Overview directamente) ──────────────────────────
 
@@ -150,6 +151,26 @@ const FotoBoothOverview = ({
   const [activeSessionToken, setActiveSessionToken] = useState<string | null>(null);
   const [showToast, setShowToast] = useState(false);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    const heading = headingRef.current;
+    if (!heading) return;
+    const fit = () => fitEventHeading(heading);
+    fit();
+
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    if (heading.parentElement) observer?.observe(heading.parentElement);
+    window.addEventListener("resize", fit);
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", fit);
+      document.fonts?.removeEventListener("loadingdone", fit);
+      heading.style.removeProperty("font-size");
+    };
+  }, [isEmpty, eventData?.honoreesNames, locale, theme]);
 
   useEffect(() => {
     if (heroCoverUrls.length <= 1) return;
@@ -296,6 +317,7 @@ const FotoBoothOverview = ({
               <p className={styles.mirrorPhrase}>{albumPhrase}</p>
             )}
             <h1
+              ref={headingRef}
               className={
                 hasHonoreeNames
                   ? styles.mirrorName
@@ -330,6 +352,7 @@ const FotoBoothOverview = ({
                 <p className={styles.emptyTitle}>{albumPhrase}</p>
               )}
               <h1
+                ref={headingRef}
                 className={
                   hasHonoreeNames
                     ? styles.emptyEventName
