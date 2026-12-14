@@ -121,36 +121,12 @@ const EventList = () => {
         },
       },
       {
-        header: "Salon",
-        accessorKey: "venueName",
-        enableColumnFilter: false,
-        cell: (cellProps: any) => {
-          const event: EventV2 = cellProps.row.original;
-          return <div>{event.venueName || "-"}</div>;
-        },
-      },
-      {
         header: "Fecha",
         accessorKey: "serviceStartsAt",
         enableColumnFilter: false,
         cell: (cellProps: any) => {
           const event: EventV2 = cellProps.row.original;
           return <div>{formatDate(event.serviceStartsAt)}</div>;
-        },
-      },
-      {
-        header: "Estado",
-        accessorKey: "status",
-        enableColumnFilter: false,
-        cell: (cellProps: any) => {
-          const event: EventV2 = cellProps.row.original;
-          return (
-            <span
-              className={`badge ${event.status === "active" ? "bg-light-success" : "bg-light-secondary"}`}
-            >
-              {event.status === "active" ? "Activo" : "Finalizado"}
-            </span>
-          );
         },
       },
       {
