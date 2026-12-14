@@ -17,6 +17,23 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
 
 const NO_DATA = "Sin datos para este evento";
 
+const ES_LOCALE = {
+  name: "es",
+  options: {
+    months: [
+      "enero", "febrero", "marzo", "abril", "mayo", "junio",
+      "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+    ],
+    shortMonths: [
+      "ene", "feb", "mar", "abr", "may", "jun",
+      "jul", "ago", "sep", "oct", "nov", "dic",
+    ],
+    days: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+    shortDays: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"],
+    toolbar: { download: "Descargar", exportToSVG: "Descargar SVG", exportToPNG: "Descargar PNG", exportToCSV: "Descargar CSV" },
+  },
+};
+
 // Business wording for the Mis fotos actions (UX-02): internal names stay
 // in the capture quality section only.
 const SESSION_ACTION_LABELS: Record<string, string> = {
@@ -30,7 +47,8 @@ const SESSION_ACTION_LABELS: Record<string, string> = {
 const percent = (rate: number | null) =>
   rate === null ? "-" : `${Math.round(rate * 100)}%`;
 
-const formatDateTime = (value: string) => new Date(value).toLocaleString();
+const formatDateTime = (value: string) =>
+  new Date(value).toLocaleString("es-MX");
 
 const EmptyState = () => (
   <p className="text-muted text-center my-4">{NO_DATA}</p>
@@ -111,8 +129,21 @@ const EventAnalyticsPage = () => {
         ),
         labels: { formatter: (v: string) => `${v}%` },
       },
+      yaxis: { labels: { maxWidth: 240 } },
     },
   };
+
+  const visitDays = (visits?.days ?? []).map((d) => new Date(d.day).getTime());
+  const eventTime = visits?.eventDate
+    ? new Date(visits.eventDate).getTime()
+    : null;
+  const visitsRange =
+    visitDays.length > 0
+      ? {
+          min: Math.min(...visitDays),
+          max: Math.max(...visitDays, ...(eventTime ? [eventTime] : [])),
+        }
+      : null;
 
   const visitsChart = {
     series: [
@@ -122,19 +153,39 @@ const EventAnalyticsPage = () => {
       },
     ],
     options: {
-      chart: { type: "line" as const, height: 300, zoom: { enabled: false } },
+      chart: {
+        type: "line" as const,
+        height: 300,
+        zoom: { enabled: false },
+        locales: [ES_LOCALE],
+        defaultLocale: "es",
+      },
       stroke: { curve: "straight" as const, width: 2 },
       markers: { size: 4 },
       colors: ["#04A9F5"],
-      xaxis: { type: "datetime" as const },
-      yaxis: { min: 0, forceNiceScale: true, labels: { formatter: (v: number) => `${Math.round(v)}` } },
+      // The line runs up to the event date, so the marker is always in range.
+      xaxis: {
+        type: "datetime" as const,
+        ...(visitsRange ? { min: visitsRange.min, max: visitsRange.max } : {}),
+      },
+      yaxis: {
+        min: 0,
+        stepSize: 1,
+        labels: { formatter: (v: number) => `${Math.round(v)}` },
+      },
       annotations: visits?.eventDate
         ? {
             xaxis: [
               {
                 x: new Date(visits.eventDate).getTime(),
                 borderColor: "#e91e63",
-                label: { text: "Fecha del evento", style: { color: "#fff", background: "#e91e63" } },
+                label: {
+                  text: "Fecha del evento",
+                  orientation: "horizontal",
+                  position: "top",
+                  offsetX: -50,
+                  style: { color: "#fff", background: "#e91e63" },
+                },
               },
             ],
           }
@@ -184,6 +235,10 @@ const EventAnalyticsPage = () => {
                         Qué hicieron en las {sessionActions.openedSessions}{" "}
                         sesiones abiertas
                       </h6>
+                      <p className="text-muted small mb-0">
+                        Porcentaje de sesiones abiertas que lo hicieron al
+                        menos una vez.
+                      </p>
                       <ReactApexChart
                         options={actionsChart.options}
                         series={actionsChart.series}
@@ -249,8 +304,10 @@ const EventAnalyticsPage = () => {
                 <>
                   {sessions && sessions.openedWithoutCompleted > 0 && (
                     <div className="alert alert-warning" role="alert">
-                      {sessions.openedWithoutCompleted} sesiones abiertas no
-                      tienen su sesión completada del photobooth.
+                      {sessions.openedWithoutCompleted === 1
+                        ? "1 sesión abierta no tiene"
+                        : `${sessions.openedWithoutCompleted} sesiones abiertas no tienen`}{" "}
+                      su sesión completada del photobooth.
                     </div>
                   )}
                   <Table responsive size="sm" className="align-middle">
