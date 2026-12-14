@@ -197,6 +197,18 @@ const EventList = () => {
                     <i className="ph-duotone ph-images"></i>
                   </Link>
                 </li>
+                <li
+                  className="list-inline-item align-bottom"
+                  data-bs-toggle="tooltip"
+                  title="Ver métricas"
+                >
+                  <Link
+                    href={`/event-analytics/${cellProps.row.original.token}`}
+                    className="avtar avtar-xs btn-link-primary btn-pc-default"
+                  >
+                    <i className="ph-duotone ph-chart-bar"></i>
+                  </Link>
+                </li>
               </ul>
             </React.Fragment>
           );

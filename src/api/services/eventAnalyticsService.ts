@@ -1,6 +1,9 @@
 import { AnalyticsAction } from "../../interfaces";
 import { hasBrillipointSession } from "../../lib/brillipointSession";
-import { axiosInstanceWithoutToken } from "../config/axiosConfig";
+import {
+  axiosInstanceWithToken,
+  axiosInstanceWithoutToken,
+} from "../config/axiosConfig";
 
 type TrackEventOptions = {
   sessionId?: string | null;
@@ -45,4 +48,68 @@ export const trackEvent = async (
   } catch {
     // fire-and-forget — never block the UI
   }
+};
+
+export type EventBehaviorCaptureRow = {
+  action: string;
+  source: string | null;
+  surface: string | null;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+};
+
+export type EventBehaviorResponse = {
+  eventToken: string;
+  includesStaffVisits: boolean;
+  capture: { rows: EventBehaviorCaptureRow[]; missingActions: string[] };
+  sessionsOpened: {
+    completed: number;
+    opened: number;
+    openedWithoutCompleted: number;
+    rate: number | null;
+  };
+  sessionActions: {
+    openedSessions: number;
+    actions: {
+      action: string;
+      total: number;
+      sessions: number;
+      rate: number | null;
+    }[];
+  };
+  reservationVisits: {
+    eventDate: string | null;
+    days: { day: string; visits: number }[];
+  };
+};
+
+export const getEventBehavior = async (
+  eventToken: string,
+): Promise<EventBehaviorResponse> => {
+  const response = await axiosInstanceWithToken.get<EventBehaviorResponse>(
+    `/event-analytics/${encodeURIComponent(eventToken)}/behavior`,
+  );
+  return response.data;
+};
+
+export type EventAnalyticsRawRow = {
+  id: number;
+  action: string;
+  source: string | null;
+  surface: string | null;
+  sessionId: string | null;
+  createdAt: string;
+};
+
+export const getEventAnalyticsRows = async (
+  eventToken: string,
+  limit = 50,
+): Promise<EventAnalyticsRawRow[]> => {
+  const response = await axiosInstanceWithToken.get<{
+    data: EventAnalyticsRawRow[];
+  }>(`/event-analytics/${encodeURIComponent(eventToken)}/actions`, {
+    params: { page: 1, limit },
+  });
+  return response.data.data;
 };
