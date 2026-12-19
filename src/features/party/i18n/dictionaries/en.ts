@@ -18,6 +18,13 @@ export const en: Dictionary = {
     photoAlt: "Photo {{number}} from {{eventName}}",
     videoAlt: "Video from {{eventName}}",
     loading: "Loading your photos...",
+    morePhotosOnTheWay: "More may be on the way…",
+    videoPending: {
+      title: "Your video is loading",
+      body: "In the meantime, look at your photos.",
+      lateTitle: "Your video will arrive later",
+      lateBody: "Open this same link again in a few minutes and it will be here.",
+    },
     splash: {
       preparing: "Getting everything ready",
       findingSession: "Finding your photo session",

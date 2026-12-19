@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   appendSourceToPath,
+  readExpectsVideoFromRouter,
   readSourceFromRouter,
   resolveGallerySource,
 } from "../sourceTracking";
@@ -48,6 +49,23 @@ test("readSourceFromRouter accepts qr_session source", () => {
       },
     }),
     "qr_session",
+  );
+});
+
+test("item=video is read from the query or, before the router is ready, from asPath", () => {
+  assert.equal(readExpectsVideoFromRouter({ query: { item: "video" } }), true);
+  assert.equal(
+    readExpectsVideoFromRouter({ query: {}, asPath: "/mis-fotos/abc?item=video" }),
+    true,
+  );
+});
+
+test("no item, or another value, never expects the video", () => {
+  assert.equal(readExpectsVideoFromRouter({ query: {} }), false);
+  assert.equal(readExpectsVideoFromRouter({ query: { item: "photo" } }), false);
+  assert.equal(
+    readExpectsVideoFromRouter({ query: {}, asPath: "/mis-fotos/abc?source=qr_session" }),
+    false,
   );
 });
 

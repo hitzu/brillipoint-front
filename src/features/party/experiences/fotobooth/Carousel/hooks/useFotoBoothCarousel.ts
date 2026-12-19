@@ -183,7 +183,7 @@ export const useFotoBoothCarousel = ({
   };
 
   const handleSave = async () => {
-    if (!activeItem) return;
+    if (!activeItem || activeItem.type === "video-pending") return;
 
     setIsGeneratingAsset(true);
     try {
@@ -201,7 +201,7 @@ export const useFotoBoothCarousel = ({
   };
 
   const handleShare = async () => {
-    if (!activeItem) return;
+    if (!activeItem || activeItem.type === "video-pending") return;
 
     setIsGeneratingAsset(true);
     try {

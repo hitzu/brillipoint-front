@@ -48,6 +48,47 @@ const ItemStage = ({
           >
             {items.map((item, itemIndex) => {
               const isActive = itemIndex === activeIndex;
+
+              if (item.type === "video-pending") {
+                return (
+                  <div
+                    key={`video-pending-${itemIndex}`}
+                    className={styles.viewerSlide}
+                  >
+                    <div
+                      className={styles.viewerMediaFrame}
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <div className={styles.videoPendingCard}>
+                        {item.pendingState === "late" ? (
+                          <>
+                            <div className={styles.viewerErrorText}>
+                              {t("misFotos.videoPending.lateTitle")}
+                            </div>
+                            <p className={styles.videoPendingBody}>
+                              {t("misFotos.videoPending.lateBody")}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <div
+                              className={styles.videoPendingSpinner}
+                              aria-hidden="true"
+                            />
+                            <div className={styles.viewerErrorText}>
+                              {t("misFotos.videoPending.title")}
+                            </div>
+                            <p className={styles.videoPendingBody}>
+                              {t("misFotos.videoPending.body")}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
               const currentState = isActive
                 ? itemState
                 : { retryCount: 0, status: "idle" as const };

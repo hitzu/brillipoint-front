@@ -4,12 +4,14 @@ import { useT } from "../../../../i18n/LocaleProvider";
 
 type ActionBarProps = {
   isBusy?: boolean;
+  /** Nothing to save or share yet (the video card). */
+  isDisabled?: boolean;
   onSave: () => void | Promise<void>;
   onShare: () => void | Promise<void>;
 };
 
 const ActionBar = React.forwardRef<HTMLDivElement, ActionBarProps>(
-  ({ isBusy = false, onSave, onShare }, ref) => {
+  ({ isBusy = false, isDisabled = false, onSave, onShare }, ref) => {
     const { t } = useT();
 
     return (
@@ -19,7 +21,7 @@ const ActionBar = React.forwardRef<HTMLDivElement, ActionBarProps>(
           className={styles.btnSave}
           onClick={onSave}
           aria-label={t("carousel.saveAriaLabel")}
-          disabled={isBusy}
+          disabled={isBusy || isDisabled}
         >
           <svg
             width="16"
@@ -43,7 +45,7 @@ const ActionBar = React.forwardRef<HTMLDivElement, ActionBarProps>(
           className={styles.btnShare}
           onClick={onShare}
           aria-label={t("carousel.shareAriaLabel")}
-          disabled={isBusy}
+          disabled={isBusy || isDisabled}
         >
           <svg
             width="16"

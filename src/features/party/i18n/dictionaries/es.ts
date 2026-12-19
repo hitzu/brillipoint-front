@@ -22,6 +22,13 @@ export const es = {
     photoAlt: "Foto {{number}} de {{eventName}}",
     videoAlt: "Video de {{eventName}}",
     loading: "Cargando tus fotos...",
+    morePhotosOnTheWay: "Pueden llegar más…",
+    videoPending: {
+      title: "Tu video se está cargando",
+      body: "Mientras tanto, mira tus fotos.",
+      lateTitle: "Tu video llegará más tarde",
+      lateBody: "Vuelve a abrir este mismo enlace en unos minutos y lo verás aquí.",
+    },
     splash: {
       preparing: "Preparando la experiencia",
       findingSession: "Buscando tu sesión de fotos",

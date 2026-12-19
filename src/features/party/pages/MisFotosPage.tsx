@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { axiosInstanceWithoutToken } from "../../../api/config/axiosConfig";
 import { getExperience } from "../experiences";
 import {
   SessionEventData,
@@ -9,6 +8,7 @@ import {
   SessionResponse,
 } from "../../../interfaces/eventGallery";
 import styles from "@assets/css/party-public.module.css";
+import carouselStyles from "@assets/css/fotobooth.module.css";
 import { getEventGallerySessionV2 } from "../../../api/services/partyPublicService";
 import {
   buildSessionItems,
@@ -28,7 +28,17 @@ import { isFreshThemeCacheEnabled } from "../utils/freshThemeCache";
 import { useSocialCtaViewModel } from "../hooks/useSocialCtaViewModel";
 import { useRewardPromoViewModel } from "../hooks/useRewardPromoViewModel";
 import { SessionItem } from "../types/session";
-import { readSourceFromRouter } from "../utils/sourceTracking";
+import {
+  readExpectsVideoFromRouter,
+  readSourceFromRouter,
+} from "../utils/sourceTracking";
+import { useSessionLiveUpdates } from "../hooks/useSessionLiveUpdates";
+import { useFotoBoothCarouselStore } from "../experiences/fotobooth/Carousel/stores/useFotoBoothCarouselStore";
+import {
+  appendVideoPending,
+  resolveActiveIndexAfterUpdate,
+  resolveVideoSlotIndex,
+} from "../utils/liveSession";
 import { EventExpiredPage } from "./EventExpiredPage";
 import { useT, withLocaleProvider } from "../i18n/LocaleProvider";
 import type { TranslationKey } from "../i18n/types";
@@ -38,30 +48,16 @@ const SPLASH_DURATION_MS = 3200;
 
 // ─── Empty states ────────────────────────────────────────────────────────────
 
+// The page itself keeps asking for the first photo (`useSessionLiveUpdates`) and
+// swaps this state for the carousel without reloading.
 const EmptyStateEnCamino = ({
   eventData,
-  sessionToken,
   theme,
 }: {
   eventData: SessionEventData | null;
-  sessionToken: string;
   theme?: EventPageTheme;
 }) => {
   const { locale, t } = useT();
-
-  useEffect(() => {
-    const interval = setInterval(async () => {
-      try {
-        const { data } = await axiosInstanceWithoutToken.get<SessionResponse>(
-          `/sessions/${sessionToken}`,
-        );
-        if (buildSessionItems(data).length > 0) window.location.reload();
-      } catch {
-        // ignorar
-      }
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [sessionToken]);
 
   return (
     <div
@@ -142,6 +138,7 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
   const [themeReadyOverride, setThemeReadyOverride] = useState(false);
 
   const source = readSourceFromRouter(router);
+  const expectsVideo = readExpectsVideoFromRouter(router);
   const freshTheme = isFreshThemeCacheEnabled(
     router.isReady,
     router.query.cache,
@@ -169,10 +166,7 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
     ? themeStatus !== "default"
     : themeReadyOverride;
 
-  const fetchSession = async () => {
-    try {
-      setSplashStep("misFotos.splash.findingSession");
-      const session = await getEventGallerySessionV2(sessionToken);
+  const applySession = (session: SessionResponse) => {
       setEventData(maskHiddenEventIdentity(session?.event));
       setSessionNumber(session?.sessionNumber ?? null);
 
@@ -215,6 +209,12 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
       setSplashStep("misFotos.splash.revealing");
       setPhotos(orderedPhotos);
       setPageState("ready");
+  };
+
+  const fetchSession = async () => {
+    try {
+      setSplashStep("misFotos.splash.findingSession");
+      applySession(await getEventGallerySessionV2(sessionToken));
     } catch (error) {
       setThemeReadyOverride(true);
       console.error("[MisFotosPage] Failed to load session", {
@@ -231,6 +231,54 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
 
     fetchSession();
   }, [sessionToken]);
+
+  const hasVideo = items.some((item) => item.type === "video");
+  const { isPolling, videoPendingState } = useSessionLiveUpdates({
+    sessionToken,
+    enabled: pageState === "ready" || pageState === "empty",
+    expectsVideo,
+    knownCount: items.length,
+    hasVideo,
+    onSession: applySession,
+  });
+  const displayItems = useMemo(
+    () =>
+      appendVideoPending(
+        localizedItems,
+        pageState === "ready" ? videoPendingState : null,
+        t("misFotos.videoAlt", {
+          eventName:
+            eventData?.honoreesNames || t("misFotos.fallbackEventName"),
+        }),
+      ),
+    [localizedItems, pageState, videoPendingState, eventData?.honoreesNames, t],
+  );
+
+  // What the guest is looking at must not move when something arrives.
+  const previousDisplayItems = useRef<SessionItem[]>([]);
+  useEffect(() => {
+    const { index, setIndex } = useFotoBoothCarouselStore.getState();
+    const nextIndex = resolveActiveIndexAfterUpdate(
+      previousDisplayItems.current,
+      displayItems,
+      index,
+    );
+    if (nextIndex !== index) setIndex(nextIndex);
+    previousDisplayItems.current = displayItems;
+  }, [displayItems]);
+
+  // `item=video` opens on the video (or its card), once.
+  const hasOpenedOnVideo = useRef(false);
+  useEffect(() => {
+    if (!expectsVideo || hasOpenedOnVideo.current || pageState !== "ready") {
+      return;
+    }
+    const slot = resolveVideoSlotIndex(displayItems);
+    if (slot === null) return;
+
+    hasOpenedOnVideo.current = true;
+    useFotoBoothCarouselStore.getState().setIndex(slot);
+  }, [expectsVideo, pageState, displayItems]);
 
   // El eventType vendrá del backend cuando esté disponible.
   // Por ahora el factory devuelve siempre fotoBoothExperience.
@@ -268,11 +316,7 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
 
   if (pageState === "empty") {
     return (
-      <EmptyStateEnCamino
-        eventData={eventData}
-        sessionToken={sessionToken}
-        theme={theme}
-      />
+      <EmptyStateEnCamino eventData={eventData} theme={theme} />
     );
   }
 
@@ -313,8 +357,14 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
             : t("misFotos.pageTitle")}
         </title>
       </Head>
+      {isPolling && (
+        <div className={carouselStyles.moreOnTheWay} role="status">
+          <span className={carouselStyles.moreOnTheWayDot} aria-hidden="true" />
+          {t("misFotos.morePhotosOnTheWay")}
+        </div>
+      )}
       <Carousel
-        items={localizedItems}
+        items={displayItems}
         photos={photos}
         eventData={eventData!}
         eventToken={eventData?.eventToken}

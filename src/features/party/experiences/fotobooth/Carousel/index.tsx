@@ -114,6 +114,7 @@ const FotoBoothCarousel = (props: CarouselProps) => {
       <ActionBar
         ref={actionBarRef}
         isBusy={isGeneratingAsset}
+        isDisabled={activeItem?.type === "video-pending"}
         onSave={handleSave}
         onShare={handleShare}
       />

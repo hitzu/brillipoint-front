@@ -63,6 +63,8 @@ export const useFotoBoothCarouselEffects = ({
 
   useEffect(() => {
     if (!eventToken || viewedItemIndexes.current.has(index)) return;
+    // The video card is not a view: its slot is counted once the video lands there.
+    if (activeItem?.type === "video-pending") return;
 
     viewedItemIndexes.current.add(index);
     trackEvent(AnalyticsAction.PHOTO_VIEW, eventToken, {
@@ -86,6 +88,7 @@ export const useFotoBoothCarouselEffects = ({
 
       preloadedItemIndexes.current.add(itemIndex);
       // A video is never an <img>: warm its poster and let the browser stream the clip.
+      if (item.type === "video-pending") return;
       const preloadSrc = item.type === "video" ? item.posterSrc : item.src;
       if (!preloadSrc) return;
       const image = new Image();

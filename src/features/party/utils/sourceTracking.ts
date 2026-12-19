@@ -62,3 +62,11 @@ export const readSourceFromRouter = (
   resolveGallerySource(
     router.query.source || getSearchParamFromAsPath(router.asPath, "source"),
   );
+
+/** `item=video` in the link: the QR of the video screen asks to open on the video. */
+export const readExpectsVideoFromRouter = (
+  router: Pick<NextRouter, "query"> & Partial<Pick<NextRouter, "asPath">>,
+): boolean => {
+  const raw = router.query.item || getSearchParamFromAsPath(router.asPath, "item");
+  return (Array.isArray(raw) ? raw[0] : raw) === "video";
+};
