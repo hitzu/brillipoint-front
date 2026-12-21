@@ -8,6 +8,7 @@ export type GallerySource =
   | "fiesta_to_session"
   | "session_to_fiesta"
   | "admin_page"
+  | "home_search"
   | "direct";
 
 const KNOWN_SOURCES: ReadonlySet<GallerySource> = new Set<GallerySource>([
@@ -18,6 +19,7 @@ const KNOWN_SOURCES: ReadonlySet<GallerySource> = new Set<GallerySource>([
   "fiesta_to_session",
   "session_to_fiesta",
   "admin_page",
+  "home_search",
   "direct",
 ]);
 
