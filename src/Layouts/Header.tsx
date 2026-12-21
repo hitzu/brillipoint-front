@@ -32,7 +32,7 @@ const Header = ({ themeMode, sidebarTheme }: any) => {
     <nav className="pc-sidebar" id="pc-sidebar-hide">
       <div className="navbar-wrapper">
         <div className="m-header d-flex justify-content-center">
-          <Link href="/" className="b-brand text-primary">
+          <Link href="/agenda" className="b-brand text-primary">
             <Image
               src={logoLight}
               alt="logo"

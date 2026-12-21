@@ -136,7 +136,7 @@ const Header = ({ children }: LayoutProps) => {
       <nav className="pc-sidebar" id="pc-sidebar-hide">
         <div className="navbar-wrapper">
           <div className="m-header">
-            <Link href="/" className="b-brand text-primary">
+            <Link href="/agenda" className="b-brand text-primary">
               {themeMode === "dark" ? (
                 <Image
                   src={logoLight}

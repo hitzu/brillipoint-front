@@ -36,11 +36,6 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: "/",
-        destination: "/agenda",
-        permanent: false,
-      },
-      {
         source: "/contract-list",
         destination: "/contracts",
         permanent: true,
