@@ -9,6 +9,7 @@ import GiftModal from "./ui/GiftModal";
 import ItemStage from "./ui/ItemStage";
 import SaveActionsHint from "./ui/SaveActionsHint";
 import SessionInlineCta from "./ui/SessionInlineCta";
+import SessionNumberNote from "./ui/SessionNumberNote";
 import ShareFallbackModal from "./ui/ShareFallbackModal";
 import SuccessCtaModal from "./ui/SuccessCtaModal";
 import ViewAllPhotosButton from "./ui/ViewAllPhotosButton";
@@ -76,7 +77,6 @@ const FotoBoothCarousel = (props: CarouselProps) => {
         canOpenGallery={canOpenGallery}
         currentIndex={index}
         onOpenGallery={handleOpenGallery}
-        sessionNumber={props.sessionNumber}
         showGalleryLink={showGalleryAccess}
         totalItems={items.length}
       />
@@ -124,6 +124,8 @@ const FotoBoothCarousel = (props: CarouselProps) => {
           onClick={handleOpenGallery}
         />
       )}
+
+      <SessionNumberNote sessionNumber={props.sessionNumber} />
 
       <SaveActionsHint targetRef={actionBarRef} />
 

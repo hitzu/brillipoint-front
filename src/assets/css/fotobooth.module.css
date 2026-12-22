@@ -1041,6 +1041,18 @@
 }
 
 
+/* Deliberately faint: staff read it off a guest's phone, guests rarely look. */
+.sessionNumberNote {
+  margin: 0;
+  padding: 0 20px 18px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+  color: var(--ep-text-muted, currentColor);
+}
+
 .btnViewAllPhotos {
   width: 100%;
   min-height: 46px;

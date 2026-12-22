@@ -7,8 +7,6 @@ type CarouselHeaderProps = {
   canOpenGallery: boolean;
   currentIndex: number;
   onOpenGallery: () => void;
-  /** Per-event session number; nothing is shown without it. */
-  sessionNumber?: number | null;
   /** `false` for a public event: the header keeps only the counter and language toggle. */
   showGalleryLink?: boolean;
   totalItems: number;
@@ -18,7 +16,6 @@ const CarouselHeader = ({
   canOpenGallery,
   currentIndex,
   onOpenGallery,
-  sessionNumber,
   showGalleryLink = true,
   totalItems,
 }: CarouselHeaderProps) => {
@@ -50,11 +47,6 @@ const CarouselHeader = ({
         </button>
       )}
       <div className={styles.carouselHeaderEnd}>
-        {sessionNumber != null && (
-          <div className={styles.carouselCount}>
-            {t("common.sessionNumber", { number: sessionNumber })}
-          </div>
-        )}
         <div className={styles.carouselCount}>
           {t("common.photoCounter", {
             current: currentIndex + 1,
