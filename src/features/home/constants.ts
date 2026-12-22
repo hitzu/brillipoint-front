@@ -14,7 +14,7 @@ export const HOME_DESCRIPTION =
  */
 export const HOME_SOCIALS = [
   { label: "Instagram", href: "https://www.instagram.com/brillipoint" },
-  { label: "TikTok", href: "https://www.tiktok.com/@brillipoint.glitterbar" },
+  { label: "TikTok", href: "https://www.tiktok.com/@brillipoint" },
   {
     label: "Facebook",
     href: "https://www.facebook.com/profile.php?id=61579380963496",

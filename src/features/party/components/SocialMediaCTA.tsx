@@ -221,7 +221,7 @@ export const SocialMediaCTA = ({
             <IconIG /> Instagram
           </a>
           <a
-            href="https://www.tiktok.com/@brillipoint.glitterbar"
+            href="https://www.tiktok.com/@brillipoint"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => onSocialClick?.("tiktok")}
@@ -290,7 +290,7 @@ export const SocialMediaCTA = ({
             <IconIG />
           </a>
           <a
-            href="https://www.tiktok.com/@brillipoint.glitterbar"
+            href="https://www.tiktok.com/@brillipoint"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => onSocialClick?.("tiktok")}
@@ -344,7 +344,7 @@ export const SocialMediaCTA = ({
               <IconIG />
             </a>
             <a
-              href="https://www.tiktok.com/@brillipoint.glitterbar"
+              href="https://www.tiktok.com/@brillipoint"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onSocialClick?.("tiktok")}
@@ -412,7 +412,7 @@ export const SocialMediaCTA = ({
           <IconIG />
         </a>
         <a
-          href="https://www.tiktok.com/@brillipoint.glitterbar"
+          href="https://www.tiktok.com/@brillipoint"
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => onSocialClick?.("tiktok")}

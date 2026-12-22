@@ -279,7 +279,7 @@ describe("HomePage sections", () => {
 
     for (const [name, href] of [
       ["Instagram", "https://www.instagram.com/brillipoint"],
-      ["TikTok", "https://www.tiktok.com/@brillipoint.glitterbar"],
+      ["TikTok", "https://www.tiktok.com/@brillipoint"],
       ["Facebook", "https://www.facebook.com/profile.php?id=61579380963496"],
     ]) {
       const link = screen.getByRole("link", { name });
