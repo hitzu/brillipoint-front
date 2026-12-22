@@ -1,7 +1,14 @@
 import Head from "next/head";
 import storyStyles from "../../story/story.module.css";
 import { AboutSection } from "../components/AboutSection";
+import { ContactSection } from "../components/ContactSection";
 import { EventSearchForm } from "../components/EventSearchForm";
+import { FaqSection } from "../components/FaqSection";
+import { GallerySection } from "../components/GallerySection";
+import { HomeCarousel } from "../components/HomeCarousel";
+import { HomeHeader } from "../components/HomeHeader";
+import { ServicesSection } from "../components/ServicesSection";
+import { TestimonialsSection } from "../components/TestimonialsSection";
 import {
   HOME_DESCRIPTION,
   HOME_SHARE_IMAGE,
@@ -29,16 +36,24 @@ export const HomePage = () => (
       <meta name="twitter:image" content={shareImage} />
     </Head>
 
-    <main className={styles.main}>
-      <header className={styles.hero}>
-        <span className={styles.brand}>Brillipoint</span>
-        <h1 className={styles.title}>Busca las fotos de tu evento</h1>
-        <p className={styles.lede}>
-          Escribe el código que aparece en la pantalla del photobooth.
-        </p>
-      </header>
-      <EventSearchForm />
+    <HomeHeader />
+    <main>
+      <section id="buscar" className={`${styles.container} ${styles.hero}`} aria-labelledby="home-title">
+        <div className={styles.search}>
+          <h1 id="home-title" className={styles.title}>
+            Busca las fotos de tu evento
+          </h1>
+          <p className={styles.lede}>Escribe el código que aparece en la pantalla del photobooth.</p>
+          <EventSearchForm />
+        </div>
+        <HomeCarousel />
+      </section>
+      <ServicesSection />
+      <GallerySection />
       <AboutSection />
+      <TestimonialsSection />
+      <FaqSection />
     </main>
+    <ContactSection />
   </div>
 );

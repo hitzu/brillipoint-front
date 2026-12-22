@@ -2,20 +2,21 @@ import { useRouter } from "next/router";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { lookupEvent } from "../../../api/services/partyPublicService";
 import { appendSourceToPath } from "../../party/utils/sourceTracking";
+import { HOME_WHATSAPP_LINKS } from "../constants";
 import styles from "../home.module.css";
 
 const MESSAGES = {
-  keyRequired: "Escribe el código del evento.",
+  keyRequired: "Escribe el código del evento para ver tus fotos.",
   sessionInvalid: "El número de sesión debe ser un número mayor que 0.",
   keyNotFound:
-    "No encontramos ese código. Revisa la foto que tomaste en el evento y escríbelo de nuevo.",
+    "No encontramos ese código. Revisa que esté igual que en la pantalla del photobooth o en la foto que le tomaste.",
   sessionNotFound:
     "No encontramos esa sesión en este evento. Puedes buscar tu foto en la galería.",
-  failed: "No pudimos hacer la búsqueda. Revisa tu conexión e inténtalo de nuevo.",
+  failed: "No pudimos buscar tus fotos. Revisa tu conexión e intenta de nuevo.",
 } as const;
 
 type Problem =
-  | { field: "key" | "session"; message: string }
+  | { field: "key" | "session"; message: string; help?: boolean }
   | { field: "form"; message: string }
   | { field: "gallery"; message: string; eventToken: string };
 
@@ -29,7 +30,8 @@ export const EventSearchForm = () => {
   const router = useRouter();
   const [key, setKey] = useState("");
   const [session, setSession] = useState("");
-  const [searching, setSearching] = useState(false);
+  // The code being looked up, or null while idle.
+  const [searching, setSearching] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   // A ref blocks a second submit in the same tick, before state re-renders the disabled button.
   const inFlight = useRef(false);
@@ -55,7 +57,7 @@ export const EventSearchForm = () => {
     }
 
     inFlight.current = true;
-    setSearching(true);
+    setSearching(trimmedKey);
     setProblem(null);
     // Once we navigate, keep the button disabled until the page changes.
     let navigating = false;
@@ -81,19 +83,20 @@ export const EventSearchForm = () => {
       }
     } catch (error) {
       navigating = false;
-      setProblem({
-        field: "form",
-        message: isNotFound(error) ? MESSAGES.keyNotFound : MESSAGES.failed,
-      });
+      setProblem(
+        isNotFound(error)
+          ? { field: "key", message: MESSAGES.keyNotFound, help: true }
+          : { field: "form", message: MESSAGES.failed },
+      );
     } finally {
       if (!navigating) {
         inFlight.current = false;
-        setSearching(false);
+        setSearching(null);
       }
     }
   };
 
-  const keyError = problem?.field === "key" || problem?.field === "form";
+  const keyError = problem?.field === "key";
   const sessionError = problem?.field === "session";
 
   return (
@@ -130,9 +133,32 @@ export const EventSearchForm = () => {
         />
       </div>
 
+      <button
+        type="submit"
+        className={styles.primary}
+        disabled={searching !== null}
+        aria-busy={searching !== null}
+      >
+        {searching !== null ? "Buscando…" : "Ver mis fotos"}
+      </button>
+
+      <p role="status" className={styles.status}>
+        {searching !== null ? `Buscando el evento ${searching}…` : ""}
+      </p>
+
       {problem ? (
         <div id={messageId} role="alert" className={styles.problem}>
           <p>{problem.message}</p>
+          {problem.field === "key" && problem.help ? (
+            <a
+              className={styles.helpLink}
+              href={HOME_WHATSAPP_LINKS.missingPhotos}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Escríbenos por WhatsApp para ayudarte
+            </a>
+          ) : null}
           {problem.field === "gallery" ? (
             <button
               type="button"
@@ -144,15 +170,6 @@ export const EventSearchForm = () => {
           ) : null}
         </div>
       ) : null}
-
-      <button
-        type="submit"
-        className={styles.primary}
-        disabled={searching}
-        aria-busy={searching}
-      >
-        {searching ? "Buscando…" : "Ver mis fotos"}
-      </button>
     </form>
   );
 };

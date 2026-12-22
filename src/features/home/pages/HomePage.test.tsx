@@ -2,12 +2,13 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/head", () => ({ default: () => null }));
 
 const push = vi.fn();
-vi.mock("next/router", () => ({ useRouter: () => ({ push }) }));
+let query: Record<string, string> = {};
+vi.mock("next/router", () => ({ useRouter: () => ({ push, query }) }));
 
 vi.mock("../../../api/services/partyPublicService", () => ({
   lookupEvent: vi.fn(),
@@ -20,7 +21,18 @@ import Home from "../../../pages/index";
 const mockedLookup = lookupEvent as unknown as ReturnType<typeof vi.fn>;
 
 const NOT_FOUND_KEY =
-  "No encontramos ese código. Revisa la foto que tomaste en el evento y escríbelo de nuevo.";
+  "No encontramos ese código. Revisa que esté igual que en la pantalla del photobooth o en la foto que le tomaste.";
+const FAILED = "No pudimos buscar tus fotos. Revisa tu conexión e intenta de nuevo.";
+const KEY_REQUIRED = "Escribe el código del evento para ver tus fotos.";
+const HELP_HREF = `https://wa.me/5212215775211?text=${encodeURIComponent(
+  "Hola, Brillipoint. No encuentro las fotos de mi evento. Nombre del evento: , fecha: ",
+)}`;
+const SECTION_IDS = ["buscar", "servicios", "galeria", "nosotros", "testimonios", "preguntas", "contacto"];
+const reducedMotion = (query: string) => ({
+  matches: query.includes("prefers-reduced-motion"),
+  addEventListener: () => undefined,
+  removeEventListener: () => undefined,
+});
 const NOT_FOUND_SESSION =
   "No encontramos esa sesión en este evento. Puedes buscar tu foto en la galería.";
 
@@ -37,6 +49,7 @@ const search = (key: string, session = "") => {
 beforeEach(() => {
   push.mockReset();
   mockedLookup.mockReset();
+  query = {};
 });
 
 describe("HomePage search", () => {
@@ -52,16 +65,6 @@ describe("HomePage search", () => {
     expect(sessionField().required).toBe(false);
     expect(sessionField().getAttribute("inputmode")).toBe("numeric");
     expect(screen.getByRole("button", { name: "Ver mis fotos" })).toBeTruthy();
-  });
-
-  it("puts the search before the Conócenos block", () => {
-    render(<HomePage />);
-
-    const form = keyField().closest("form") as HTMLElement;
-    const about = screen.getByRole("heading", { level: 2, name: "Conócenos" });
-    expect(
-      form.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it("opens the session when the number matches one session", async () => {
@@ -138,6 +141,14 @@ describe("HomePage search", () => {
 
     const message = await screen.findByText(NOT_FOUND_KEY);
     expect(message.closest("[role='alert']")).toBeTruthy();
+    const help = screen.getByRole("link", { name: "Escríbenos por WhatsApp para ayudarte" });
+    expect(help.getAttribute("href")).toBe(HELP_HREF);
+    expect(help.getAttribute("target")).toBe("_blank");
+    expect(help.getAttribute("rel")).toContain("noopener");
+    const submit = screen.getByRole("button", { name: "Ver mis fotos" });
+    expect(
+      submit.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
     expect(keyField().value).toBe("nope");
     expect(sessionField().value).toBe("5");
@@ -165,15 +176,15 @@ describe("HomePage search", () => {
 
   it("tells the person when the search itself failed", async () => {
     mockedLookup.mockRejectedValueOnce(new Error("Network Error"));
-    render(<HomePage />);
+    const { container } = render(<HomePage />);
 
     search("local-event-1");
 
     expect(
-      await screen.findByText(
-        "No pudimos hacer la búsqueda. Revisa tu conexión e inténtalo de nuevo.",
-      ),
+      await screen.findByText(FAILED),
     ).toBeTruthy();
+    expect(container.querySelector(`a[href="${HELP_HREF}"]`)).toBeNull();
+    expect(keyField().getAttribute("aria-invalid")).toBe("false");
     expect(keyField().value).toBe("local-event-1");
   });
 
@@ -192,6 +203,7 @@ describe("HomePage search", () => {
       name: "Buscando…",
     })) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
+    expect(screen.getByRole("status").textContent).toBe("Buscando el evento local-event-1…");
     fireEvent.submit(keyField().closest("form") as HTMLFormElement);
     expect(mockedLookup).toHaveBeenCalledTimes(1);
 
@@ -205,7 +217,7 @@ describe("HomePage search", () => {
     render(<HomePage />);
 
     search("   ");
-    expect(screen.getByText("Escribe el código del evento.")).toBeTruthy();
+    expect(screen.getByText(KEY_REQUIRED)).toBeTruthy();
 
     search("local-event-1", "0");
     expect(
@@ -215,39 +227,258 @@ describe("HomePage search", () => {
   });
 });
 
-describe("HomePage Conócenos", () => {
-  it("has one Conócenos block with real photos and the three social links", () => {
+const wa = (message: string) =>
+  `https://wa.me/5212215775211?text=${encodeURIComponent(message)}`;
+const QUOTE = wa("Hola, Brillipoint. Quiero cotizar para mi evento. Fecha: , lugar: ");
+
+const publicFile = (path: string) => resolve(__dirname, "../../../../public", path.slice(1));
+const imagePath = (img: Element) => {
+  const src = img.getAttribute("src") ?? "";
+  return new URL(src, "http://local").searchParams.get("url") ?? src;
+};
+
+describe("HomePage sections", () => {
+  it("shows the sections in order, without testimonials", () => {
     const { container } = render(<HomePage />);
 
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "Conócenos",
+    expect(Array.from(container.querySelectorAll("[id]"))
+      .map((node) => node.id)
+      .filter((id) => SECTION_IDS.includes(id))).toEqual([
+      "buscar", "servicios", "galeria", "nosotros", "preguntas", "contacto",
     ]);
-    const images = Array.from(container.querySelectorAll("img"));
-    expect(images.length).toBeGreaterThan(0);
-    for (const img of images) {
-      const src = img.getAttribute("src") ?? "";
-      expect(src.startsWith("/story/")).toBe(true);
-      expect(src).not.toContain("saas-");
-      expect(existsSync(resolve(__dirname, "../../../../public", src.slice(1)))).toBe(true);
-      expect(img.getAttribute("alt")).toBeTruthy();
-    }
-
-    const hrefs = screen
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual([
-      "https://www.instagram.com/brillipoint",
-      "https://www.tiktok.com/@brillipoint.glitterbar",
-      "https://www.facebook.com/profile.php?id=61579380963496",
-    ]);
+    expect(screen.queryByText("Lo cuentan quienes ya lo vivieron")).toBeNull();
+    const menu = screen.getByRole("navigation", { name: "Principal" });
+    expect(Array.from(menu.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")]))
+      .toEqual([
+        ["Servicios", "#servicios"],
+        ["Galería digital", "#galeria"],
+        ["Quiénes somos", "#nosotros"],
+        ["Preguntas", "#preguntas"],
+      ]);
   });
 
-  it("has no prices, quote or WhatsApp", () => {
-    const { container } = render(<HomePage />);
-    const text = container.textContent ?? "";
+  it("opens each WhatsApp button with its message in a new tab", () => {
+    render(<HomePage />);
 
-    expect(text).not.toMatch(/whatsapp|cotiza|\$\s?\d|precio|quiénes somos/i);
-    expect(container.querySelector("a[href*='wa.me'], a[href*='whatsapp']")).toBeNull();
+    const links: [string, string][] = [
+      ["Cotiza tu evento", QUOTE],
+      ["Escríbenos por WhatsApp", QUOTE],
+      ["Pregunta por el Photobooth", wa("Hola, Brillipoint. Me interesa el Photobooth. Fecha: , lugar: ")],
+      ["Pregunta por el Glitter Bar", wa("Hola, Brillipoint. Me interesa el Glitter Bar. Fecha: , lugar: ")],
+    ];
+    for (const [name, href] of links) {
+      const link = screen.getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+  });
+
+  it("links the three social networks", () => {
+    render(<HomePage />);
+
+    for (const [name, href] of [
+      ["Instagram", "https://www.instagram.com/brillipoint"],
+      ["TikTok", "https://www.tiktok.com/@brillipoint.glitterbar"],
+      ["Facebook", "https://www.facebook.com/profile.php?id=61579380963496"],
+    ]) {
+      const link = screen.getByRole("link", { name });
+      expect(link.getAttribute("href")).toBe(href);
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toContain("noopener");
+    }
+  });
+
+  it("uses existing images with Spanish alt text and reserved size", () => {
+    const { container } = render(<HomePage />);
+    const images = Array.from(container.querySelectorAll("img"));
+
+    expect(images.length).toBeGreaterThan(8);
+    for (const img of images) {
+      expect(existsSync(publicFile(imagePath(img)))).toBe(true);
+      expect(img.getAttribute("alt")).toBeTruthy();
+      expect(img.getAttribute("width")).toBeTruthy();
+      expect(img.getAttribute("height")).toBeTruthy();
+    }
+  });
+
+  it("answers three questions with the first one open", () => {
+    const { container } = render(<HomePage />);
+    const details = Array.from(container.querySelectorAll("details"));
+
+    expect(details.map((d) => d.querySelector("summary")?.textContent)).toEqual([
+      "No encuentro mis fotos, ¿qué hago?",
+      "¿Cuánto tiempo están disponibles las fotos?",
+      "¿Puedo contratar Photobooth y Glitter Bar juntos?",
+    ]);
+    expect(details.map((d) => d.open)).toEqual([true, false, false]);
+    expect(container.textContent).toContain("La galería queda en línea 30 días después del evento.");
+  });
+
+  it("has no prices, bracketed text or design blobs", () => {
+    const { container } = render(<HomePage />);
+
+    expect(container.textContent).not.toMatch(/\$\s?\d|precio|\[|\]|anticipación/i);
+    expect(container.innerHTML).not.toContain("/_blob/");
+  });
+
+  it("shows example testimonials only with ?testimonios=true", () => {
+    query = { testimonios: "true" };
+    const { container } = render(<HomePage />);
+
+    expect(screen.getByRole("heading", { name: "Lo cuentan quienes ya lo vivieron" })).toBeTruthy();
+    const cards = Array.from(container.querySelectorAll("#testimonios li"));
+    expect(cards).toHaveLength(3);
+    ["Boda", "XV años", "Baby shower"].forEach((occasion, index) => {
+      expect(cards[index].textContent).toContain(occasion);
+      expect(cards[index].textContent).toContain("Ejemplo");
+    });
+  });
+});
+
+describe("HomePage carousel", () => {
+  const position = () => screen.getByText(/^\d de 4$/).textContent;
+  const tick = () => act(() => { vi.advanceTimersByTime(5000); });
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("advances every 5 seconds and loads only the first photo eagerly", () => {
+    const { container } = render(<HomePage />);
+    const carousel = screen.getByRole("region", { name: "Fotos de Brillipoint" });
+    const images = Array.from(carousel.querySelectorAll("img"));
+
+    expect(images.map(imagePath)).toEqual([
+      "/story/v1-enclosure-backdrop.jpg",
+      "/story/booth-countdown.jpg",
+      "/story/keepsakes-polaroid.jpg",
+      "/story/keepsakes-minibook.jpg",
+    ]);
+    expect(images.map((img) => img.getAttribute("loading"))).toEqual(["eager", "lazy", "lazy", "lazy"]);
+    expect(position()).toBe("1 de 4");
+    tick();
+    expect(position()).toBe("2 de 4");
+  });
+
+  it("moves with the arrows and wraps around", () => {
+    render(<HomePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Foto anterior" }));
+    expect(position()).toBe("4 de 4");
+    fireEvent.click(screen.getByRole("button", { name: "Foto siguiente" }));
+    expect(position()).toBe("1 de 4");
+  });
+
+  it("can be paused and resumed", () => {
+    render(<HomePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Pausar fotos" }));
+    tick();
+    expect(position()).toBe("1 de 4");
+    fireEvent.click(screen.getByRole("button", { name: "Reproducir fotos" }));
+    tick();
+    expect(position()).toBe("2 de 4");
+  });
+
+  it("stops while it has the focus", () => {
+    render(<HomePage />);
+    const next = screen.getByRole("button", { name: "Foto siguiente" });
+
+    fireEvent.focus(next);
+    tick();
+    expect(position()).toBe("1 de 4");
+    fireEvent.blur(next);
+    tick();
+    expect(position()).toBe("2 de 4");
+  });
+
+  it("does not advance on its own with reduced motion, but the arrows work", () => {
+    vi.stubGlobal("matchMedia", reducedMotion);
+    render(<HomePage />);
+
+    tick();
+    expect(position()).toBe("1 de 4");
+    fireEvent.click(screen.getByRole("button", { name: "Foto siguiente" }));
+    expect(position()).toBe("2 de 4");
+  });
+});
+
+describe("HomePage gallery video", () => {
+  let show: (visible: boolean) => void;
+  const play = vi.fn(() => Promise.resolve());
+  const pause = vi.fn();
+
+  beforeEach(() => {
+    play.mockClear();
+    pause.mockClear();
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(pause);
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          show = (visible) => act(() => callback([{ isIntersecting: visible }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const video = () => document.querySelector("video") as HTMLVideoElement;
+
+  it("is silent, deferred and plays only while on screen", () => {
+    render(<HomePage />);
+
+    expect(video().muted).toBe(true);
+    expect(video().loop).toBe(true);
+    expect(video().getAttribute("preload")).toBe("none");
+    expect(existsSync(publicFile(video().getAttribute("src") as string))).toBe(true);
+    expect(existsSync(publicFile(video().getAttribute("poster") as string))).toBe(true);
+    expect(play).not.toHaveBeenCalled();
+    show(true);
+    expect(play).toHaveBeenCalledTimes(1);
+    show(false);
+    expect(pause).toHaveBeenCalled();
+  });
+
+  it("stays paused after the person pauses it", () => {
+    render(<HomePage />);
+    show(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Pausar video" }));
+    play.mockClear();
+    show(false);
+    show(true);
+    expect(play).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Reproducir video" })).toBeTruthy();
+  });
+
+  it("shows the poster and a play button with reduced motion", () => {
+    vi.stubGlobal("matchMedia", reducedMotion);
+    render(<HomePage />);
+    show(true);
+
+    expect(play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Reproducir video" }));
+    expect(play).toHaveBeenCalled();
+  });
+
+  it("falls back to a still capture when the video cannot load", () => {
+    render(<HomePage />);
+
+    fireEvent.error(video());
+    expect(document.querySelector("video")).toBeNull();
+    expect(screen.queryByRole("button", { name: /video/ })).toBeNull();
+    const capture = screen.getByAltText(/galería digital del baby shower/i);
+    expect(imagePath(capture)).toBe("/story/gallery-babyshower-hero.jpg");
   });
 });
 
