@@ -9,6 +9,7 @@ export const es = {
     language: "Idioma",
     languageToggle: "Cambiar idioma",
     photoCounter: "{{current}} / {{total}}",
+    sessionNumber: "Sesión {{number}}",
     sessions: {
       one: "{{count}} sesión",
       other: "{{count}} sesiones",

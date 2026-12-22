@@ -5,6 +5,7 @@ export const en: Dictionary = {
     language: "Language",
     languageToggle: "Change language",
     photoCounter: "{{current}} / {{total}}",
+    sessionNumber: "Session {{number}}",
     sessions: {
       one: "{{count}} session",
       other: "{{count}} sessions",

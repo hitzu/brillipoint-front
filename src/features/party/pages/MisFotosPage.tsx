@@ -132,6 +132,7 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
   const [items, setItems] = useState<SessionItem[]>([]);
   const [photos, setPhotos] = useState<SessionPhoto[]>([]);
   const [eventData, setEventData] = useState<SessionEventData | null>(null);
+  const [sessionNumber, setSessionNumber] = useState<number | null>(null);
   const [showSplash, setShowSplash] = useState(true);
   // Holds the key, not the copy, so the label follows a language switch.
   const [splashStep, setSplashStep] = useState<TranslationKey>(
@@ -173,6 +174,7 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
       setSplashStep("misFotos.splash.findingSession");
       const session = await getEventGallerySessionV2(sessionToken);
       setEventData(maskHiddenEventIdentity(session?.event));
+      setSessionNumber(session?.sessionNumber ?? null);
 
       if (session?.event?.eventToken) {
         setThemeEventToken(session.event.eventToken);
@@ -317,6 +319,7 @@ function MisFotosPage({ sessionToken }: { sessionToken: string }) {
         eventData={eventData!}
         eventToken={eventData?.eventToken}
         sessionToken={sessionToken}
+        sessionNumber={sessionNumber}
         source={source}
         theme={theme}
         socialCta={socialCta}

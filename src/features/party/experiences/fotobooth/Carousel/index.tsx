@@ -76,6 +76,7 @@ const FotoBoothCarousel = (props: CarouselProps) => {
         canOpenGallery={canOpenGallery}
         currentIndex={index}
         onOpenGallery={handleOpenGallery}
+        sessionNumber={props.sessionNumber}
         showGalleryLink={showGalleryAccess}
         totalItems={items.length}
       />
