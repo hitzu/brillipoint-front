@@ -11,6 +11,7 @@ import {
   getEventPhotosPage,
   getEventTheme,
   getPublicEventByToken,
+  lookupEvent,
 } from "../partyPublicService";
 
 const mockedGet = axiosInstanceWithoutToken.get as unknown as ReturnType<
@@ -130,5 +131,38 @@ describe("getEventTheme", () => {
     await getEventTheme("event-token");
 
     expect(mockedGet).toHaveBeenCalledWith("/events/event-token/theme");
+  });
+});
+
+describe("lookupEvent", () => {
+  beforeEach(() => mockedGet.mockReset());
+
+  it("sends the key and no session when none was typed", async () => {
+    mockedGet.mockResolvedValueOnce({
+      data: { eventToken: "ET", sessionToken: null, session: "not_requested" },
+    });
+
+    const result = await lookupEvent("local-event-1");
+
+    expect(mockedGet).toHaveBeenCalledWith("/events/lookup", {
+      params: { key: "local-event-1" },
+    });
+    expect(result).toEqual({
+      eventToken: "ET",
+      sessionToken: null,
+      session: "not_requested",
+    });
+  });
+
+  it("sends the session number when one was typed", async () => {
+    mockedGet.mockResolvedValueOnce({
+      data: { eventToken: "ET", sessionToken: "ST", session: "found" },
+    });
+
+    await lookupEvent("local-event-1", 12);
+
+    expect(mockedGet).toHaveBeenCalledWith("/events/lookup", {
+      params: { key: "local-event-1", session: 12 },
+    });
   });
 });

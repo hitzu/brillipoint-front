@@ -50,3 +50,11 @@ test("readSourceFromRouter accepts qr_session source", () => {
     "qr_session",
   );
 });
+
+test("resolveGallerySource accepts the home search origin", () => {
+  assert.equal(resolveGallerySource("home_search"), "home_search");
+  assert.equal(
+    appendSourceToPath("/mis-fotos/abc", "home_search"),
+    "/mis-fotos/abc?source=home_search",
+  );
+});

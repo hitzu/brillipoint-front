@@ -29,6 +29,8 @@ export interface CarouselProps {
   eventData: SessionEventData;
   eventToken?: string;
   sessionToken?: string;
+  /** Shown in the header so a guest can quote it at the print booth; hidden when absent. */
+  sessionNumber?: number | null;
   source?: GallerySource;
   theme?: EventPageTheme;
   socialCta?: SocialCtaViewModel | null;

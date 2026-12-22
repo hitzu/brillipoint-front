@@ -168,3 +168,32 @@ export const getEventTheme = async (
   return response.data;
 };
 
+
+export type EventLookupSession =
+  | "found"
+  | "not_found"
+  | "ambiguous"
+  | "not_requested";
+
+export type EventLookupResponse = {
+  eventToken: string;
+  sessionToken: string | null;
+  session: EventLookupSession;
+};
+
+/** Public lookup by event key (and optional session number). Rejects with a 404 when the key is unknown. */
+export const lookupEvent = async (
+  key: string,
+  sessionNumber?: number,
+): Promise<EventLookupResponse> => {
+  const response = await axiosInstanceWithoutToken.get<EventLookupResponse>(
+    "/events/lookup",
+    {
+      params: {
+        key,
+        ...(sessionNumber !== undefined ? { session: sessionNumber } : {}),
+      },
+    },
+  );
+  return response.data;
+};

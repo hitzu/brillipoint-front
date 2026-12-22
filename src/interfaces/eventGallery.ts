@@ -49,6 +49,8 @@ export interface SessionEventData {
 export interface SessionResponse {
   sessionToken: string;
   status: SessionStatus;
+  /** Per-event number the photobooth assigned; null/absent for sessions created before it existed. */
+  sessionNumber?: number | null;
   photos: SessionPhoto[];
   /** Present only when the session has a video; its absence means "no trace of video". */
   videos?: SessionVideo[];

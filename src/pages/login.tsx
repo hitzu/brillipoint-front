@@ -27,7 +27,7 @@ const Loginv2 = () => {
       localStorage.setItem("refreshToken", refreshToken);
 
       setUserInfo(authInfo.data.userInfo as UserInfo);
-      router.replace("/");
+      router.replace("/agenda");
     } catch (err: any) {
       setError(
         `${JSON.stringify(

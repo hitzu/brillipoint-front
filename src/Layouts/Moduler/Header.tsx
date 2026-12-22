@@ -17,7 +17,7 @@ const Header = ({ themeMode }: any) => {
       <nav className="pc-sidebar" id="pc-sidebar-hide">
         <div className="navbar-wrapper">
           <div className="m-header d-flex justify-content-between">
-            <Link href="/" className="b-brand text-primary">
+            <Link href="/agenda" className="b-brand text-primary">
               {themeMode === "dark" ? (
                 <Image
                   src={logoLight}
