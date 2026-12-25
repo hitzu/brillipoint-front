@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import FeatherIcon from "feather-icons-react";
 import { useRouter } from "next/router";
 import { menuItems } from "./MenuData";
+import { isMenuEntryActive } from "./isMenuEntryActive";
 
 const Sidebar = () => {
   const router = useRouter();
@@ -49,7 +50,7 @@ const Sidebar = () => {
   }, [openMenu]);
 
   const isMenuActive = (menuItem: any) => {
-    return router.pathname === menuItem.link;
+    return isMenuEntryActive(menuItem, router.pathname);
   };
 
   return (

@@ -2,21 +2,13 @@ import { Col, Row } from "react-bootstrap";
 import styles from "@assets/css/contract-public.module.css";
 import { Contract, Payment } from "../../../interfaces";
 import { translatePaymentMethod } from "../../../shared/constants/paymentMethods";
+import { formatContractAmount } from "../../../shared/utils/formatContractAmount";
 import { formatLongSpanishDate } from "@common/dates";
 import { useMemo } from "react";
 import {
   RESERVATION_ACTIONS,
   trackReservationAction,
 } from "../tracking/reservationTracker";
-
-const formatMoney = (amount: number) => {
-  const n = Number.isFinite(amount) ? amount : 0;
-  return new Intl.NumberFormat("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 0,
-  }).format(n);
-};
 
 const formatPaymentDate = (raw: string) => {
   const base = raw.includes("T") ? raw : `${raw}T00:00:00`;
@@ -34,13 +26,17 @@ export const ReservationFinanceSection = ({
   payments,
   paidAmount,
   balanceDue,
+  cancelled = false,
 }: {
   contract: Contract;
   payments: Payment[];
   paidAmount: number;
   /** Server-computed balance (total + quoted transport - payments). */
   balanceDue?: number;
+  /** Payments stay as history but no longer count as money. */
+  cancelled?: boolean;
 }) => {
+  const formatMoney = (amount: number) => formatContractAmount(amount, contract.origin);
   const paymentsSorted = useMemo(
     () =>
       (payments ?? [])
@@ -96,8 +92,10 @@ export const ReservationFinanceSection = ({
             </div>
 
             <div className={styles.financeRow}>
-              <span>Pagos recibidos</span>
-              <span translate="no" className={styles.financePaid}>–{formatMoney(paid)}</span>
+              <span>{cancelled ? "Pagos cancelados" : "Pagos recibidos"}</span>
+              <span translate="no" className={styles.financePaid}>
+                {cancelled ? formatMoney(paid) : `–${formatMoney(paid)}`}
+              </span>
             </div>
 
             {transportStatus === "quoted" && (
@@ -111,7 +109,7 @@ export const ReservationFinanceSection = ({
 
             <div className={styles.divider} />
 
-            {isSettled ? (
+            {cancelled ? null : isSettled ? (
               <div className={styles.financeRow}>
                 <span>Estado</span>
                 <span className={[styles.badge, styles.badgeSuccess].join(" ")}>

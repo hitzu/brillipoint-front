@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import Link from "next/link";
 import React, { useCallback, useEffect, useState } from "react";
 import FeatherIcon from "feather-icons-react";
+import { isMenuEntryActive } from "./isMenuEntryActive";
 
 interface MenuItem {
   id: number;
@@ -11,6 +12,7 @@ interface MenuItem {
   link?: string;
   badge?: string;
   dataPage?: string;
+  matchSubroutes?: boolean;
   submenu?: MenuItem[];
 }
 
@@ -20,7 +22,7 @@ const NestedMenu: React.FC<{ menuItems: any }> = ({ menuItems }) => {
 
   const initializeOpenMenu = (items: MenuItem[], path: string): number | null => {
     for (const item of items) {
-      if (item.link === path) {
+      if (isMenuEntryActive(item, path)) {
         return item.id;
       }
       if (item.submenu) {
@@ -56,7 +58,7 @@ const NestedMenu: React.FC<{ menuItems: any }> = ({ menuItems }) => {
     (list: MenuItem[]) => {
       if (!list) return false;
       for (const menuItem of list) {
-        if (menuItem.link === router.pathname) {
+        if (isMenuEntryActive(menuItem, router.pathname)) {
           return true;
         } else if (menuItem.submenu && hasActiveLink(menuItem.submenu)) {
           return true;
@@ -97,7 +99,7 @@ const NestedMenu: React.FC<{ menuItems: any }> = ({ menuItems }) => {
           } ${openMenuId === item.id || hasOpenedSubMenu(item.submenu || [], openMenuId)
             ? "pc-trigger"
             : ""
-          } ${item.link === router.pathname || hasActiveLink(item.submenu || [])
+          } ${isMenuEntryActive(item, router.pathname) || hasActiveLink(item.submenu || [])
             ? "active"
             : ""}`}
       >

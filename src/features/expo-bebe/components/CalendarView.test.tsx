@@ -56,6 +56,15 @@ const ANCHOR: YMD = "2030-10-15";
 describe("CalendarView", () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it("offers the given way forward only when the agenda cannot be read", async () => {
+    getPublicBookingCalendar.mockRejectedValue(new Error("offline"));
+    render(<CalendarView errorActions={<button>Seguir sin agenda</button>} />);
+
+    expect(
+      await screen.findByRole("button", { name: "Seguir sin agenda" })
+    ).toBeTruthy();
+  });
+
   it("renders the month-weekends grid by default", async () => {
     getPublicBookingCalendar.mockResolvedValue({});
     render(<CalendarView initialDate={ANCHOR} />);

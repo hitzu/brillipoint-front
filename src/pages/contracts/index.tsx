@@ -9,7 +9,7 @@ import Layout from "@layout/index";
 import TableContainer from "@common/TableContainer";
 import Link from "next/link";
 import BreadcrumbItem from "@common/BreadcrumbItem";
-import { Card, Col, Row, Form } from "react-bootstrap";
+import { Alert, Button, Card, Col, Form, Modal, Row } from "react-bootstrap";
 import DeleteModal from "@common/DeleteModal";
 import FinalizeModal from "@common/FinalizeModal";
 import {
@@ -20,10 +20,13 @@ import {
 } from "../../features/contracts";
 import { toYMD } from "../../features/booking-agenda/utils/businessDate";
 import type { ContractOption } from "../../features/booking-agenda/types";
+import { bookingConflictMessage } from "@shared/scheduling/bookingConflict";
 import {
+  cancelContract,
   deleteContractById,
   finalizeContract,
   getContracts,
+  reopenContract,
 } from "../../api/services/contractService";
 import { Contract } from "../../interfaces";
 
@@ -43,6 +46,9 @@ const ContractsListPage = () => {
   const [includeFinalized, setIncludeFinalized] = useState<boolean>(false);
   const [scheduleContract, setScheduleContract] =
     useState<ContractOption | null>(null);
+
+  const [cancelId, setCancelId] = useState<number>(0);
+  const [actionError, setActionError] = useState<string>("");
 
   const fetchContracts = useCallback(async () => {
     const response = (await getContracts({
@@ -76,6 +82,37 @@ const ContractsListPage = () => {
     setShowDeleteModal(true);
     setDeleteId(id);
   }, []);
+
+  const changeStatus = useCallback(
+    async (change: () => Promise<void>, failure: string) => {
+      setActionError("");
+      try {
+        await change();
+        await fetchContracts();
+      } catch (error) {
+        setActionError(bookingConflictMessage(error) ?? failure);
+      }
+    },
+    [fetchContracts],
+  );
+
+  const handleCancelConfirm = async () => {
+    const id = cancelId;
+    setCancelId(0);
+    await changeStatus(
+      () => cancelContract(id),
+      "No se pudo cancelar el contrato. Intenta de nuevo.",
+    );
+  };
+
+  const handleReopen = useCallback(
+    (id: number) =>
+      changeStatus(
+        () => reopenContract(id),
+        "No se pudo reabrir el contrato. Intenta de nuevo.",
+      ),
+    [changeStatus],
+  );
 
   const handleFinalizeClose = () => {
     setShowFinalizeModal(false);
@@ -150,6 +187,14 @@ const ContractsListPage = () => {
         header: "Nombre del cliente",
         enableColumnFilter: false,
         accessorKey: "clientName",
+        cell: (cellProps: any) => (
+          <>
+            <span>{cellProps.row.original.clientName}</span>
+            {cellProps.row.original.status === "cancelled" && (
+              <span className="badge bg-light-danger ms-2">Cancelado</span>
+            )}
+          </>
+        ),
       },
       {
         header: "Telefono del cliente",
@@ -265,20 +310,44 @@ const ContractsListPage = () => {
                     <i className="ti ti-clipboard-list f-18"></i>
                   </Link>
                 </li>
-                <li
-                  className="list-inline-item align-bottom"
-                  data-bs-toggle="tooltip"
-                  title="Delete"
-                >
-                  <Link
-                    href="#!"
-                    className="avtar avtar-xs btn-link-danger"
-                    onClick={() => handleDelete(cellProps.row.original.id)}
-                    aria-label="Eliminar contrato"
+                {cellProps.row.original.origin !== "quoter" ? (
+                  <li
+                    className="list-inline-item align-bottom"
+                    data-bs-toggle="tooltip"
+                    title="Delete"
                   >
-                    <i className="ti ti-trash f-18"></i>
-                  </Link>
-                </li>
+                    <Link
+                      href="#!"
+                      className="avtar avtar-xs btn-link-danger"
+                      onClick={() => handleDelete(cellProps.row.original.id)}
+                      aria-label="Eliminar contrato"
+                    >
+                      <i className="ti ti-trash f-18"></i>
+                    </Link>
+                  </li>
+                ) : cellProps.row.original.status === "cancelled" ? (
+                  <li className="list-inline-item align-bottom" title="Reabrir">
+                    <button
+                      type="button"
+                      className="avtar avtar-xs btn-link-success border-0 bg-transparent"
+                      onClick={() => handleReopen(cellProps.row.original.id)}
+                      aria-label="Reabrir contrato"
+                    >
+                      <i className="ti ti-rotate f-18"></i>
+                    </button>
+                  </li>
+                ) : (
+                  <li className="list-inline-item align-bottom" title="Cancelar">
+                    <button
+                      type="button"
+                      className="avtar avtar-xs btn-link-danger border-0 bg-transparent"
+                      onClick={() => setCancelId(cellProps.row.original.id)}
+                      aria-label="Cancelar contrato"
+                    >
+                      <i className="ti ti-ban f-18"></i>
+                    </button>
+                  </li>
+                )}
               </ul>
             </React.Fragment>
           );
@@ -287,6 +356,7 @@ const ContractsListPage = () => {
     ],
     [
       handleDelete,
+      handleReopen,
       handleFinalize,
       handlePayments,
       handleCreateNote,
@@ -295,6 +365,8 @@ const ContractsListPage = () => {
     ],
   );
 
+  const paymentContract = contracts.find(({ id }) => id === paymentsContractId);
+
   return (
     <React.Fragment>
       <DeleteModal
@@ -302,6 +374,23 @@ const ContractsListPage = () => {
         handleClose={handleClose}
         handleDeleteId={handleDeleteId}
       />
+      <Modal show={cancelId !== 0} onHide={() => setCancelId(0)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title>Cancelar contrato</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          La fecha quedará libre para otra venta y los pagos quedarán
+          cancelados. El contrato se conserva como historial.
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="light" onClick={() => setCancelId(0)}>
+            Volver
+          </Button>
+          <Button variant="danger" onClick={handleCancelConfirm}>
+            Sí, cancelar contrato
+          </Button>
+        </Modal.Footer>
+      </Modal>
       <FinalizeModal
         show={showFinalizeModal}
         handleClose={handleFinalizeClose}
@@ -311,6 +400,7 @@ const ContractsListPage = () => {
         show={showPaymentsModal}
         handleClose={handlePaymentsClose}
         contractId={paymentsContractId}
+        contract={paymentContract}
       />
       <CreateNoteModal
         show={showNoteModal}
@@ -332,6 +422,7 @@ const ContractsListPage = () => {
       <BreadcrumbItem mainTitle="Contratos" subTitle="Lista de contratos" />
       <Row>
         <Col sm={12}>
+          {actionError && <Alert variant="danger">{actionError}</Alert>}
           <Card className="table-card">
             <Card.Body>
               <TableContainer

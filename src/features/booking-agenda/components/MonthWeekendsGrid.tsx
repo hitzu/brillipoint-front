@@ -18,6 +18,8 @@ interface Props {
   onEventSelect?: (entry: AgendaEntry) => void;
   /** Civil "today", injected for testability. Defaults to the real one. */
   today?: YMD;
+  /** For selling: weeks already gone only push the free dates down. */
+  hidePastWeeks?: boolean;
 }
 
 const WEEKEND_HEADERS = ["Viernes", "Sábado", "Domingo"];
@@ -56,8 +58,12 @@ export const MonthWeekendsGrid = ({
   onEventSelect,
   today = toYMD(new Date()),
   timelineScale = "hours",
+  hidePastWeeks = false,
 }: Props) => {
-  const weeks = monthGridDates(anchor, { weekendsOnly: true });
+  const allWeeks = monthGridDates(anchor, { weekendsOnly: true });
+  const upcoming = allWeeks.filter((week) => week.some((date) => date >= today));
+  // A month entirely in the past was opened on purpose.
+  const weeks = hidePastWeeks && upcoming.length ? upcoming : allWeeks;
 
   return (
     <section

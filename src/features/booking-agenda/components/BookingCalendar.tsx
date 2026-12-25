@@ -15,6 +15,8 @@ export interface BookingCalendarProps extends AgendaCalendarProps {
   tone?: "app" | "public";
   /** Horarios only: clicking a day-column header opens the create modal (T5). */
   onDaySelect?: (date: YMD) => void;
+  /** Weekends view only. */
+  hidePastWeeks?: boolean;
 }
 
 export const BookingCalendar = ({
@@ -30,6 +32,7 @@ export const BookingCalendar = ({
   onDaySelect,
   timelineScale = "hours",
   tone = "app",
+  hidePastWeeks,
 }: BookingCalendarProps) => {
   const isMobile = useMediaQuery("(max-width: 767px)");
   const selectDate = (date: YMD) => onDateSelect?.(date);
@@ -57,6 +60,7 @@ export const BookingCalendar = ({
           getCreateOptions={getCreateOptions}
           onCreateRequest={onCreateRequest}
           timelineScale={timelineScale}
+          hidePastWeeks={hidePastWeeks}
         />
       </div>
     );

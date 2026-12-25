@@ -13,14 +13,33 @@ describe("menuItems", () => {
   });
 
   it("tags the agenda entry with its own data page", () => {
-    const agenda = menuItems.find((item) => item.label === "Agenda")!.submenu[0];
+    const agenda = menuItems.find((item) => item.label === "Agenda")!
+      .submenu[0];
     expect(agenda.dataPage).toBe("agenda");
   });
 
   it("links the brand manual from the Marca group", () => {
     const marca = menuItems.find((item) => item.label === "Marca");
     expect(marca?.submenu).toEqual([
-      expect.objectContaining({ label: "Manual de marca", link: "/brand-manual" }),
+      expect.objectContaining({
+        label: "Manual de marca",
+        link: "/brand-manual",
+      }),
     ]);
+  });
+
+  it("places Cotizador right below Contratos", () => {
+    const labels = menuItems.map((item) => item.label);
+    expect(labels.indexOf("Cotizador")).toBe(labels.indexOf("Contratos") + 1);
+  });
+
+  it("offers Plantillas inside Cotizador", () => {
+    const cotizador = menuItems.find((item) => item.label === "Cotizador");
+    expect(cotizador?.submenu).toContainEqual(
+      expect.objectContaining({
+        label: "Plantillas",
+        link: "/cotizador/plantillas",
+      })
+    );
   });
 });

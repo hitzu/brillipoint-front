@@ -156,4 +156,26 @@ describe("MonthWeekendsGrid", () => {
     fireEvent.click(cell.getByRole("button", { name: /3 de octubre de 2026/ }));
     expect(onDateSelect).toHaveBeenCalledWith("2026-10-03");
   });
+
+  it.each([
+    ["2026-10-15", ["2026-10-16", "2026-10-02"], [true, false]],
+    ["2026-12-01", ["2026-10-02", "2026-10-30"], [true, true]],
+  ] as const)(
+    "with today %s hides past weeks only while an upcoming one remains",
+    (today, dates, shown) => {
+      const { container } = render(
+        <MonthWeekendsGrid
+          entries={{}}
+          anchor={ANCHOR}
+          onDateSelect={vi.fn()}
+          today={today}
+          hidePastWeeks
+        />
+      );
+
+      expect(
+        dates.map((date) => !!container.querySelector(`[data-date="${date}"]`))
+      ).toEqual(shown);
+    }
+  );
 });

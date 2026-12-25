@@ -5,6 +5,7 @@ import {
   GenerateContractPayload,
   GetContractByIdResponse,
 } from "../../interfaces";
+import type { ContractConfirmation } from "../../features/quoter/types";
 
 import {
   axiosInstanceWithToken,
@@ -25,9 +26,14 @@ export const getContractByToken = async (
   }
 };
 
-export const getContractBySku = async (sku: string): Promise<ContractCompleteResponse> => {
+export const getContractBySku = async (
+  sku: string
+): Promise<ContractCompleteResponse> => {
   try {
-    const response = await axiosInstanceWithoutToken.get<ContractCompleteResponse>(`/contracts/get-by-sku/${encodeURIComponent(sku)}`);
+    const response =
+      await axiosInstanceWithoutToken.get<ContractCompleteResponse>(
+        `/contracts/get-by-sku/${encodeURIComponent(sku)}`
+      );
     return response.data;
   } catch (error) {
     console.error("Error fetching contract by sku:", error);
@@ -79,7 +85,9 @@ export const getContractsBySku = async (sku: string): Promise<Contract[]> => {
   try {
     const queryParams = new URLSearchParams();
     queryParams.append("sku", sku);
-    const response = await axiosInstanceWithToken.get<Contract[]>(`/contracts?${queryParams.toString()}`);
+    const response = await axiosInstanceWithToken.get<Contract[]>(
+      `/contracts?${queryParams.toString()}`
+    );
     return response.data;
   } catch (error) {
     console.error("Error fetching contracts by sku:", error);
@@ -94,6 +102,15 @@ export const deleteContractById = async (id: number): Promise<void> => {
     console.error("Error deleting contract:", error);
     throw error;
   }
+};
+
+/** Frees the date and voids the payments; the history is kept. */
+export const cancelContract = async (id: number): Promise<void> => {
+  await axiosInstanceWithToken.post(`/contracts/${id}/cancel`);
+};
+
+export const reopenContract = async (id: number): Promise<void> => {
+  await axiosInstanceWithToken.post(`/contracts/${id}/reopen`);
 };
 
 export const finalizeContract = async (id: number): Promise<void> => {
@@ -131,13 +148,30 @@ export const updateContractTransport = async (
   payload: UpdateContractTransportPayload
 ): Promise<GetContractByIdResponse> => {
   try {
-    const response = await axiosInstanceWithToken.patch<GetContractByIdResponse>(
-      `/contracts/${id}/transport`,
+    const response =
+      await axiosInstanceWithToken.patch<GetContractByIdResponse>(
+        `/contracts/${id}/transport`,
+        payload
+      );
+    return response.data;
+  } catch (error) {
+    console.error("Error updating contract transport:", error);
+    throw error;
+  }
+};
+
+/** Repeating the same confirmationKey returns the sale already registered. */
+export const confirmContract = async (
+  payload: ContractConfirmation
+): Promise<Contract> => {
+  try {
+    const response = await axiosInstanceWithToken.post<Contract>(
+      "/contracts/confirm",
       payload
     );
     return response.data;
   } catch (error) {
-    console.error("Error updating contract transport:", error);
+    console.error("Error confirming contract:", error);
     throw error;
   }
 };

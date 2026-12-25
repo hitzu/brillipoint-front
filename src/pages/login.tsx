@@ -1,5 +1,9 @@
 import NonLayout from "@layout/NonLayout";
-import React, { ReactElement, useState } from "react";
+import React, { ReactElement, useEffect, useState } from "react";
+import {
+  expiredConfirmationKey,
+  expiredConfirmationMessage,
+} from "../features/quoter/confirmationNotice";
 import { Button, Form } from "react-bootstrap";
 import { login } from "../api/services/authService";
 import { useRouter } from "next/router";
@@ -13,6 +17,14 @@ const Loginv2 = () => {
   const [error, setError] = useState("");
   const [showToast, setShowToast] = useState(false);
   const { setUserInfo } = useAuthStore();
+  const [expiredSale, setExpiredSale] = useState(false);
+
+  useEffect(() => {
+    if (sessionStorage.getItem(expiredConfirmationKey)) {
+      setExpiredSale(true);
+      sessionStorage.removeItem(expiredConfirmationKey);
+    }
+  }, []);
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -47,6 +59,11 @@ const Loginv2 = () => {
           <div className="card my-5 mx-3">
             <div className="card-body">
               <h4 className="f-w-500 mb-1">Login with your email</h4>
+              {expiredSale && (
+                <p className="alert alert-warning" role="status">
+                  {expiredConfirmationMessage}
+                </p>
+              )}
               <Form onSubmit={handleLogin}>
                 <div className="form-group mb-3">
                   <Form.Control

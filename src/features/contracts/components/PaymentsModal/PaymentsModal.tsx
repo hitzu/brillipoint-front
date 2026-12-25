@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button, Modal, Toast } from "react-bootstrap";
-import type { Payment } from "../../../../interfaces";
+import type { Contract, Payment } from "../../../../interfaces";
+import { formatContractAmount } from "../../../../shared/utils/formatContractAmount";
 import { usePayments } from "./usePayments";
 import { PaymentsList } from "./PaymentsList";
 import { PaymentForm } from "./PaymentForm";
@@ -11,6 +12,7 @@ interface PaymentsModalProps {
   show: boolean;
   handleClose: () => void;
   contractId: number;
+  contract?: Pick<Contract, "origin" | "status">;
 }
 
 const toastStyles = {
@@ -24,7 +26,10 @@ export function PaymentsModal({
   show,
   handleClose,
   contractId,
+  contract,
 }: PaymentsModalProps) {
+  const cancelledSale =
+    contract?.origin === "quoter" && contract.status === "cancelled";
   const {
     payments,
     loading,
@@ -43,7 +48,9 @@ export function PaymentsModal({
   const [editing, setEditing] = useState<Payment | null>(null);
   const [deleting, setDeleting] = useState<Payment | null>(null);
 
-  const handleSubmit = async (payload: PaymentFormPayload): Promise<boolean> => {
+  const handleSubmit = async (
+    payload: PaymentFormPayload
+  ): Promise<boolean> => {
     if (editing) {
       const ok = await editPayment(contractId, editing.id, payload);
       if (ok) setEditing(null);
@@ -105,8 +112,17 @@ export function PaymentsModal({
           <Modal.Title as="h5">Pagos del contrato</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          <h6 className="mb-3">Pagos registrados</h6>
+          <h6 className="mb-3">
+            {cancelledSale ? "Historial de pagos" : "Pagos registrados"}
+          </h6>
+          {cancelledSale && (
+            <p>
+              Estos pagos no cuentan para el saldo mientras el contrato esté
+              cancelado.
+            </p>
+          )}
           <PaymentsList
+            cancelledSale={cancelledSale}
             payments={payments}
             loading={loading}
             onEdit={setEditing}
@@ -123,29 +139,30 @@ export function PaymentsModal({
               saveTransport(contractId, status, amount)
             }
           />
-          {transport.balanceDue != null && (
+          {!cancelledSale && transport.balanceDue != null && (
             <p className="mt-3 mb-0">
               Saldo a pagar el día del evento:{" "}
               <strong>
-                {new Intl.NumberFormat("es-MX", {
-                  style: "currency",
-                  currency: "MXN",
-                  maximumFractionDigits: 0,
-                }).format(transport.balanceDue)}
+                {formatContractAmount(transport.balanceDue, contract?.origin)}
               </strong>
             </p>
           )}
 
-          <hr className="my-4" />
-
-          <h6 className="mb-3">{editing ? "Editar pago" : "Agregar pago"}</h6>
-          <PaymentForm
-            key={editing?.id ?? "new"}
-            contractId={contractId}
-            payment={editing}
-            onSubmit={handleSubmit}
-            onCancel={editing ? () => setEditing(null) : undefined}
-          />
+          {!cancelledSale && (
+            <>
+              <hr className="my-4" />
+              <h6 className="mb-3">
+                {editing ? "Editar pago" : "Agregar pago"}
+              </h6>
+              <PaymentForm
+                key={editing?.id ?? "new"}
+                contractId={contractId}
+                payment={editing}
+                onSubmit={handleSubmit}
+                onCancel={editing ? () => setEditing(null) : undefined}
+              />
+            </>
+          )}
         </Modal.Body>
       </Modal>
 

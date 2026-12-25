@@ -27,12 +27,17 @@ export function bookingConflictMessage(error: unknown): string | null {
     "Ya existe una reserva que se cruza con este horario. Actualiza la disponibilidad y elige otro horario.";
 
   const data = error.response?.data;
-  const body = data != null && typeof data === "object" ? (data as Record<string, unknown>) : {};
+  const body =
+    data != null && typeof data === "object"
+      ? (data as Record<string, unknown>)
+      : {};
 
+  const listed = pickObject(body, "conflicts");
   const nested =
     pickObject(body, "conflict") ??
     pickObject(body, "conflictingBooking") ??
     pickObject(body, "booking") ??
+    (listed && pickObject(listed, "0")) ??
     body;
 
   const title = pickString(nested, ["title", "name"]);
@@ -59,7 +64,10 @@ function pickObject(
     : null;
 }
 
-function pickString(source: Record<string, unknown>, keys: string[]): string | null {
+function pickString(
+  source: Record<string, unknown>,
+  keys: string[]
+): string | null {
   for (const key of keys) {
     const value = source[key];
     if (typeof value === "string" && value.trim()) return value.trim();
@@ -67,7 +75,10 @@ function pickString(source: Record<string, unknown>, keys: string[]): string | n
   return null;
 }
 
-function formatRange(startsAt: string | null, endsAt: string | null): string | null {
+function formatRange(
+  startsAt: string | null,
+  endsAt: string | null
+): string | null {
   const start = formatMexicoCityDateTime(startsAt);
   const end = formatMexicoCityDateTime(endsAt);
   if (start && end) return `${start} – ${end}`;

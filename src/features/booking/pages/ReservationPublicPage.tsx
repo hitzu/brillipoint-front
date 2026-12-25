@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import Image from "next/image";
 import Head from "next/head";
-import { Container, Row, Col } from "react-bootstrap";
+import { Alert, Container, Row, Col } from "react-bootstrap";
 import logoDark from "@assets/images/logo-experience-black.png";
 import styles from "@assets/css/contract-public.module.css";
 import { getContractByToken } from "../../../api/services/contractService";
@@ -16,6 +16,9 @@ import {
   GetTermsResponse,
   Note,
 } from "../../../interfaces";
+import { QuotePublicPage } from "../../quoter/pages/QuotePublicPage";
+import { ReservationSaleSection } from "../components/ReservationSaleSection";
+import { ReservationSaleTerms } from "../components/ReservationSaleTerms";
 import { getPublicNotes } from "../../../api/services/notesService";
 import { SocialMediaPlugin } from "../components/SocialMediaPlugin";
 import TermsAndConditions from "../components/TermsAndConditions";
@@ -65,6 +68,8 @@ const ReservationPublicPage = ({ token }: Props) => {
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<GetContractByIdResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The same link shows the quote until its contract exists.
+  const [noContract, setNoContract] = useState(false);
   const [reservationDates, setReservationDates] = useState<
     ReservationDateRow[]
   >([]);
@@ -103,6 +108,7 @@ const ReservationPublicPage = ({ token }: Props) => {
       try {
         setLoading(true);
         setError(null);
+        setNoContract(false);
         const res = await getContractByToken(token);
         setData(res);
 
@@ -116,8 +122,12 @@ const ReservationPublicPage = ({ token }: Props) => {
         setReservationDates(
           toReservationDates(res.contract.createdAt, res.bookings),
         );
-      } catch (_e: unknown) {
-        setError("No se pudo cargar tu reserva. Intenta de nuevo más tarde.");
+      } catch (e: unknown) {
+        const status = (e as { response?: { status?: number } })?.response
+          ?.status;
+        if (status === 404) setNoContract(true);
+        else
+          setError("No se pudo cargar tu reserva. Intenta de nuevo más tarde.");
       } finally {
         setLoading(false);
       }
@@ -133,6 +143,8 @@ const ReservationPublicPage = ({ token }: Props) => {
         try {
           const notes = await getPublicNotes(data?.contract?.id, "contract");
           setNotes([...notes]);
+          // Quoter contracts bring their own rules instead of stored terms.
+          if (data.sale) return;
           const packagePromises = data.packages.map((currentPackage) =>
             getPublicTerms({
               targetId: currentPackage.package.id,
@@ -158,8 +170,10 @@ const ReservationPublicPage = ({ token }: Props) => {
     } catch (error) {
       console.error("Error loading notes:", error);
     }
-  }, [data?.contract, data?.packages, reservationBrandId]);
+  }, [data?.contract, data?.packages, data?.sale, reservationBrandId]);
 
+  const sale = data?.sale;
+  const cancelled = Boolean(sale) && data?.contract.status === "cancelled";
   const items = data?.packages ?? [];
   const extraItems = data?.extras ?? [];
   const packagesForPrep = useMemo(() => {
@@ -220,7 +234,11 @@ const ReservationPublicPage = ({ token }: Props) => {
                   <ReservationDatesSection dates={reservationDates} />
                 </TrackedBlock>
                 <TrackedBlock id="services">
-                  <ReservationServicesSection items={items} />
+                  {sale ? (
+                    <ReservationSaleSection sale={sale} />
+                  ) : (
+                    <ReservationServicesSection items={items} />
+                  )}
                 </TrackedBlock>
                 <TrackedBlock id="extras">
                   <ReservationExtrasSection items={extraItems} />
@@ -231,6 +249,7 @@ const ReservationPublicPage = ({ token }: Props) => {
                     payments={data.payments ?? []}
                     paidAmount={data.paidAmount ?? 0}
                     balanceDue={data.balanceDue}
+                    cancelled={cancelled}
                   />
                 </TrackedBlock>
                 <TrackedBlock id="notes">
@@ -294,13 +313,16 @@ const ReservationPublicPage = ({ token }: Props) => {
           id: "terms",
           label: "Términos",
           enabled: true,
-          render: () => (
-            <TermsAndConditions
-              globalTerms={globalTerms}
-              brandTerms={brandTerms}
-              packageTerms={packageTerms}
-            />
-          ),
+          render: () =>
+            sale ? (
+              <ReservationSaleTerms rules={sale.rules} />
+            ) : (
+              <TermsAndConditions
+                globalTerms={globalTerms}
+                brandTerms={brandTerms}
+                packageTerms={packageTerms}
+              />
+            ),
         },
       ] satisfies Section[])
     : [];
@@ -417,30 +439,51 @@ const ReservationPublicPage = ({ token }: Props) => {
     </div>
   ) : (
     <>
-      <ReservationPreviewNotice
-        paidAmount={data.paidAmount ?? 0}
-        createdAt={data.contract.createdAt}
-      />
+      {!sale && (
+        <ReservationPreviewNotice
+          paidAmount={data.paidAmount ?? 0}
+          createdAt={data.contract.createdAt}
+        />
+      )}
+      {cancelled && (
+        <div className={styles.contentMax}>
+          <Alert variant="warning">
+            Este contrato está cancelado. Tu fecha ya no está reservada.
+          </Alert>
+        </div>
+      )}
       {activeSection?.render()}
     </>
   );
 
+  if (noContract) return <QuotePublicPage token={token} />;
+
   return (
     <div className={styles.contractPublicContainer}>
       <Head>
-        <title>Tu reserva | Brillipoint</title>
+        <title>{`Tu reserva | ${sale?.brand.name ?? "Brillipoint"}`}</title>
       </Head>
       <div className={styles.stickyHeader}>
         <div className={styles.contentMax}>
           <header className={[styles.header, styles.headerSticky].join(" ")}>
             <div className={styles.headerTitleRow}>
-              <Image
-                src={logoDark}
-                alt="Brillipoint"
-                width={36}
-                height={36}
-                className={styles.headerLogo}
-              />
+              {!sale ? (
+                <Image
+                  src={logoDark}
+                  alt="Brillipoint"
+                  width={36}
+                  height={36}
+                  className={styles.headerLogo}
+                />
+              ) : sale.brand.logoUrl ? (
+                <img
+                  src={sale.brand.logoUrl}
+                  alt={sale.brand.name}
+                  style={{ height: 36 }}
+                />
+              ) : (
+                <strong>{sale.brand.name}</strong>
+              )}
               <h1 className={styles.title}>Tu reserva</h1>
             </div>
 

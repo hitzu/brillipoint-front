@@ -688,6 +688,7 @@
 
 .totalRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem;
@@ -960,6 +961,7 @@
   font-size: 2rem;
   font-weight: 600;
   line-height: 1.1;
+  margin-left: auto;
   text-align: right;
 }
 

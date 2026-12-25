@@ -34,6 +34,15 @@ const renderSection = (
   );
 
 describe("ReservationFinanceSection", () => {
+  it("preserves cents in the deposit, balance and payment history of a new sale", () => {
+    renderSection({ origin: "quoter", total: 4000 }, 2999.5, [
+      { ...payment, amount: 1000.5 },
+    ]);
+    expect(screen.getByText("–$1,000.50")).toBeTruthy();
+    expect(screen.getByText("$2,999.50")).toBeTruthy();
+    expect(screen.getByText("$1,000.50")).toBeTruthy();
+  });
+
   it("shows the balance due on the event day with the included transport note", () => {
     renderSection({ transportStatus: "included" }, 1300);
 

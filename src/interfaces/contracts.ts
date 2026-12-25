@@ -1,3 +1,4 @@
+import type { PublicQuote, PublicQuoteOffer } from "../features/quoter/types"
 import { Extra } from "./extras";
 import { Package } from "./packages";
 import { Payment } from "./payments";
@@ -10,6 +11,8 @@ export interface Contract {
   id: number;
   createdAt: string;
   status: string;
+  /** `quoter` for contracts born from a sale in the quoter or the expo. */
+  origin?: "legacy" | "quoter";
   clientName: string;
   clientPhone: string | null;
   clientEmail: string | null;
@@ -80,6 +83,11 @@ export interface ContractBooking {
   venueName: string | null;
 }
 
+export type ContractSale = Pick<
+  PublicQuoteOffer,
+  "items" | "discounts" | "discountAmounts" | "rules"
+> & { brand: PublicQuote["brand"] }
+
 export interface GetContractByIdResponse {
   contract: Contract;
   slots?: Slot[];
@@ -91,7 +99,9 @@ export interface GetContractByIdResponse {
   balanceDue?: number;
   /** @deprecated API sends `[]`; use `bookings`. */
   contractSlots?: ContractSlot[];
-  bookings: ContractBooking[];
+  bookings: ContractBooking[]
+  /** What was sold, only for contracts born in the quoter. */
+  sale?: ContractSale;
 }
 
 

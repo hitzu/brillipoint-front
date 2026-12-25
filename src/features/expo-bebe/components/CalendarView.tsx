@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import styles from "@assets/css/expo-bebe.module.css";
 import type { BookingBlockId } from "@shared/scheduling/bookingBlocks";
 import { AgendaNavigation } from "../../booking-agenda/components/AgendaNavigation";
@@ -27,6 +27,8 @@ interface CalendarViewProps {
   /** Fires when a free block button is used — carries the block to reserve. */
   onReserve?: (selection: ReserveSelection) => void;
   initialDate?: YMD;
+  /** Shown with the load error, to keep working without the agenda. */
+  errorActions?: ReactNode;
 }
 
 type CalendarStatus = "loading" | "success" | "error";
@@ -61,6 +63,7 @@ export function CalendarView({
   onPickDate,
   onReserve,
   initialDate,
+  errorActions,
 }: CalendarViewProps) {
   const [selectedDate, setSelectedDate] = useState<YMD>(
     () => initialDate ?? toYMD(new Date())
@@ -133,6 +136,7 @@ export function CalendarView({
           <button type="button" onClick={retry}>
             Reintentar
           </button>
+          {errorActions}
         </div>
       ) : null}
       {status === "success" ? (
@@ -148,6 +152,7 @@ export function CalendarView({
             onCreateRequest={handleCreateRequest}
             timelineScale="blocks"
             tone="public"
+            hidePastWeeks
           />
         </div>
       ) : null}

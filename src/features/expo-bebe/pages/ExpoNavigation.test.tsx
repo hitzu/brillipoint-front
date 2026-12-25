@@ -14,7 +14,10 @@ describe("Expo navigation", () => {
   });
 
   it("defaults all three branded links to the general Expo without animals or photo buttons", () => {
-    const entries = menuItems.find((item) => item.label === "Expos")!.submenu!;
+    const [sale, ...entries] = menuItems.find(
+      (item) => item.label === "Expos"
+    )!.submenu!;
+    expect(sale.link).toBe("/expo-nuevo");
     expect(entries).toHaveLength(3);
     const brands = ["3", "4", "1"];
     entries.forEach((entry, index) => {

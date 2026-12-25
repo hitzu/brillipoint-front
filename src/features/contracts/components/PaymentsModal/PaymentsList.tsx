@@ -6,6 +6,7 @@ import { PAYMENT_METHOD_LABELS } from "./types";
 interface PaymentsListProps {
   payments: Payment[];
   loading: boolean;
+  cancelledSale?: boolean;
   onEdit: (payment: Payment) => void;
   onDelete: (payment: Payment) => void;
 }
@@ -38,6 +39,7 @@ function formatAmount(value: number): string {
 export function PaymentsList({
   payments,
   loading,
+  cancelledSale,
   onEdit,
   onDelete,
 }: PaymentsListProps) {
@@ -81,7 +83,12 @@ export function PaymentsList({
                 {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}
               </span>
             </td>
-            <td className="text-end">{formatAmount(payment.amount)}</td>
+            <td className="text-end">
+              {cancelledSale && (
+                <span className="badge bg-secondary me-2">Pago cancelado</span>
+              )}
+              {formatAmount(payment.amount)}
+            </td>
             <td className="text-muted">
               {payment.reference || payment.note || "—"}
             </td>
@@ -96,13 +103,19 @@ export function PaymentsList({
                   Ver comprobante
                 </a>
               )}
-              <Button size="sm" variant="link" onClick={() => onEdit(payment)}>
+              <Button
+                size="sm"
+                variant="link"
+                disabled={cancelledSale}
+                onClick={() => onEdit(payment)}
+              >
                 Editar
               </Button>
               <Button
                 size="sm"
                 variant="link"
                 className="text-danger"
+                disabled={cancelledSale}
                 onClick={() => onDelete(payment)}
               >
                 Eliminar
