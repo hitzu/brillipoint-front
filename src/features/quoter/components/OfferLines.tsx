@@ -1,4 +1,5 @@
 import { formatPrice } from "../../catalog/utils";
+import { getDiscountLabel } from "../discountLabel";
 import type { PublicQuoteLine, QuoteDiscount } from "../types";
 
 export const Discounts = ({
@@ -12,10 +13,7 @@ export const Discounts = ({
     {discounts.map((discount, index) => (
       <div className="d-flex justify-content-between small" key={index}>
         <span>
-          {discount.label ||
-            (discount.type === "percent"
-              ? `Descuento ${discount.value}%`
-              : "Descuento")}
+          {getDiscountLabel(discount)}
         </span>
         <span>−{formatPrice(amounts[index] ?? 0)}</span>
       </div>

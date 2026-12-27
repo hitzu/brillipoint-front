@@ -3,24 +3,16 @@ import styles from "@assets/css/contract-public.module.css";
 import { Contract, Payment } from "../../../interfaces";
 import { translatePaymentMethod } from "../../../shared/constants/paymentMethods";
 import { formatContractAmount } from "../../../shared/utils/formatContractAmount";
-import { formatLongSpanishDate } from "@common/dates";
-import { useMemo } from "react";
+import {
+  formatPaymentDate,
+  getReservationFinance,
+  PRICES_NOTE,
+} from "../utils/reservationFinance";
 import { ReservationTotals } from "./ReservationTotals";
 import {
   RESERVATION_ACTIONS,
   trackReservationAction,
 } from "../tracking/reservationTracker";
-
-const formatPaymentDate = (raw: string) => {
-  const base = raw.includes("T") ? raw : `${raw}T00:00:00`;
-  const d = new Date(base);
-  return Number.isNaN(d.getTime()) ? "—" : formatLongSpanishDate(d);
-};
-
-const toTime = (raw: string) => {
-  const d = new Date(raw.includes("T") ? raw : `${raw}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? 0 : d.getTime();
-};
 
 export const ReservationFinanceSection = ({
   contract,
@@ -38,25 +30,15 @@ export const ReservationFinanceSection = ({
   cancelled?: boolean;
 }) => {
   const formatMoney = (amount: number) => formatContractAmount(amount, contract.origin);
-  const paymentsSorted = useMemo(
-    () =>
-      (payments ?? [])
-        .slice()
-        .sort((a, b) => toTime(a?.receivedAt ?? "") - toTime(b?.receivedAt ?? "")),
-    [payments]
-  );
-
-  const paid = useMemo(() => {
-    if (paymentsSorted.length === 0) return paidAmount ?? 0;
-    return paymentsSorted.reduce((sum, p) => sum + (p?.amount ?? 0), 0);
-  }, [paidAmount, paymentsSorted]);
-
-  const transportStatus = contract.transportStatus ?? "pending_quote";
-  const transportAmount =
-    transportStatus === "quoted" ? Number(contract.transportAmount ?? 0) : 0;
-  const balance =
-    balanceDue ?? Math.max(0, contract.total + transportAmount - paid);
-  const isSettled = balance <= 0;
+  const {
+    payments: paymentsSorted,
+    paid,
+    transportStatus,
+    transportAmount,
+    transportNote,
+    balance,
+    isSettled,
+  } = getReservationFinance({ contract, payments, paidAmount, balanceDue });
 
   return (
     <Row className={`mb-4 ${styles["center-information-content"]}`}>
@@ -117,20 +99,10 @@ export const ReservationFinanceSection = ({
               </div>
             )}
 
-            <div className={styles.emptySubText}>
-              Todos los precios están en pesos mexicanos (MXN).
-            </div>
+            <div className={styles.emptySubText}>{PRICES_NOTE}</div>
 
-            {transportStatus === "included" && (
-              <div className={styles.emptySubText}>
-                Traslado incluido sin costo adicional.
-              </div>
-            )}
-            {transportStatus === "pending_quote" && (
-              <div className={styles.emptySubText}>
-                Te avisaremos el costo del traslado una vez validada la
-                ubicación de tu evento.
-              </div>
+            {transportNote && (
+              <div className={styles.emptySubText}>{transportNote}</div>
             )}
 
             {paymentsSorted.length > 0 && (

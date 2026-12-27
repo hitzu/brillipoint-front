@@ -1,3 +1,4 @@
+import type { GetContractByIdResponse } from "../../../interfaces";
 import { formatYMD } from "../../booking-agenda/utils/businessDate";
 
 const VALID_DAYS = 5;
@@ -16,3 +17,10 @@ export const getLegacyQuoteValidity = (
     expired: now > end,
   };
 };
+
+/** An unpaid contract of the previous system is still a quote. */
+export const isLegacyQuote = ({
+  sale,
+  paidAmount,
+}: Pick<GetContractByIdResponse, "sale" | "paidAmount">) =>
+  !sale && (paidAmount ?? 0) <= 0;

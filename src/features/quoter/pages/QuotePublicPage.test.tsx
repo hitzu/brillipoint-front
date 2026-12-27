@@ -2,10 +2,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as quoter from "../../../api/services/quoterService";
+import { downloadReservationSheet } from "../../booking/pdf/downloadReservationSheet";
 import type { PublicQuote, PublicQuoteOffer } from "../types";
 import { QuotePublicPage } from "./QuotePublicPage";
 
 vi.mock("../../../api/services/quoterService");
+vi.mock("../../booking/pdf/downloadReservationSheet", () => ({
+  downloadReservationSheet: vi.fn(),
+}));
 
 const brand = { name: "Brillipoint", logoUrl: null };
 const offer = (patch: Partial<PublicQuoteOffer> = {}): PublicQuoteOffer => ({
@@ -224,5 +228,35 @@ describe("QuotePublicPage", () => {
     render(<QuotePublicPage token="nope" />);
 
     await screen.findByText("No encontramos esta cotización.");
+  });
+
+  it("downloads the quote as it is now, and only from its summary", async () => {
+    await open(offer());
+    vi.mocked(quoter.getPublicQuote).mockResolvedValue(offer({ total: 1000 }));
+    fireEvent.click(screen.getByRole("button", { name: "Descargar PDF" }));
+
+    await vi.waitFor(() =>
+      expect(downloadReservationSheet).toHaveBeenCalledTimes(1),
+    );
+    const [sheet] = vi.mocked(downloadReservationSheet).mock.calls[0];
+    expect(sheet.title).toBe("Cotización");
+    expect(sheet.link).toBe(`${window.location.origin}/reserva/abc`);
+    expect(sheet.money.at(-1)?.value).toBe("$1,000 MXN");
+
+    openTab("Términos");
+    expect(screen.queryByRole("button", { name: "Descargar PDF" })).toBeNull();
+  });
+
+  it("offers no PDF once the quote is cancelled", async () => {
+    await open(offer());
+    vi.mocked(quoter.getPublicQuote).mockResolvedValue({
+      status: "cancelled",
+      brand,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Descargar PDF" }));
+
+    await screen.findByText("Esta cotización ya no está disponible");
+    expect(screen.queryByRole("button", { name: "Descargar PDF" })).toBeNull();
+    expect(downloadReservationSheet).not.toHaveBeenCalled();
   });
 });

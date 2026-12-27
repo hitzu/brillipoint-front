@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Button } from "react-bootstrap";
 import styles from "@assets/css/contract-public.module.css";
-import { CONTRACT_SLOT_PURPOSE } from "@common/translations";
 
 import { getPublicQuote } from "../../../api/services/quoterService";
 import { PublicPageShell } from "../../booking/components/PublicPageShell";
@@ -12,7 +11,9 @@ import { ReservationPreviewNotice } from "../../booking/components/ReservationPr
 import { ReservationSaleSection } from "../../booking/components/ReservationSaleSection";
 import { ReservationSaleTerms } from "../../booking/components/ReservationSaleTerms";
 import { SocialMediaPlugin } from "../../booking/components/SocialMediaPlugin";
-import type { ReservationDateRow } from "../../booking/utils/reservationDates";
+import { DownloadSheetButton } from "../../booking/components/DownloadSheetButton";
+import { buildQuoteSheet } from "../../booking/pdf/reservationSheet";
+import { toQuoteDates } from "../../booking/utils/reservationDates";
 import { QuoteTotalsSection } from "../components/QuoteTotalsSection";
 import type { PublicQuote, PublicQuoteOffer } from "../types";
 
@@ -23,30 +24,28 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "terms", label: "Términos" },
 ];
 
-/** The quoted date as the contract will list it; no date, no section. */
-const toQuoteDates = (quote: PublicQuoteOffer): ReservationDateRow[] =>
-  quote.eventDate
-    ? [
-        {
-          key: CONTRACT_SLOT_PURPOSE.EVENT,
-          purpose: CONTRACT_SLOT_PURPOSE.EVENT,
-          date: quote.eventDate,
-          schedule:
-            quote.startTime && quote.endTime
-              ? `${quote.startTime.slice(0, 5)} a ${quote.endTime.slice(0, 5)}`
-              : undefined,
-        },
-      ]
-    : [];
-
 const Offer = ({
   quote,
   token,
+  onRefresh,
 }: {
   quote: PublicQuoteOffer;
   token: string | undefined;
+  onRefresh: (quote: PublicQuote) => void;
 }) => {
   const dates = toQuoteDates(quote);
+
+  // Read again: the quote may have changed since the page was opened.
+  const getSheet = async () => {
+    const link = token ?? "";
+    const current = await getPublicQuote(link);
+    onRefresh(current);
+    if (current.status === "cancelled") return null;
+    return buildQuoteSheet(current, {
+      token: link,
+      link: `${window.location.origin}/reserva/${link}`,
+    });
+  };
 
   return (
     <>
@@ -58,6 +57,7 @@ const Offer = ({
       {dates.length > 0 && <ReservationDatesSection dates={dates} />}
       <ReservationSaleSection sale={quote} />
       <QuoteTotalsSection quote={quote} />
+      <DownloadSheetButton getSheet={getSheet} />
     </>
   );
 };
@@ -129,7 +129,7 @@ export const QuotePublicPage = ({ token }: { token: string | undefined }) => {
       )}
       {offer &&
         (tab === "summary" ? (
-          <Offer quote={offer} token={token} />
+          <Offer quote={offer} token={token} onRefresh={setQuote} />
         ) : (
           <ReservationSaleTerms rules={offer.rules} />
         ))}

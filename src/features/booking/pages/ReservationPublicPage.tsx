@@ -45,10 +45,12 @@ import {
 import { parseLocalDate } from "@common/dates";
 import {
   getEventDate,
-  ReservationDateRow,
   toReservationDates,
 } from "../utils/reservationDates";
-import { getLegacyQuoteValidity } from "../utils/legacyQuote";
+import { getLegacyQuoteValidity, isLegacyQuote } from "../utils/legacyQuote";
+import { CANCELLED_CONTRACT_NOTICE } from "../utils/publicNotices";
+import { DownloadSheetButton } from "../components/DownloadSheetButton";
+import { buildContractSheet } from "../pdf/reservationSheet";
 
 type Props = {
   token?: string;
@@ -70,10 +72,6 @@ const ReservationPublicPage = ({ token }: Props) => {
   const [error, setError] = useState<string | null>(null);
   // The same link shows the quote until its contract exists.
   const [noContract, setNoContract] = useState(false);
-  const [reservationDates, setReservationDates] = useState<
-    ReservationDateRow[]
-  >([]);
-  const [eventDate, setEventDate] = useState<string | null>(null);
   const [globalTerms, setGlobalTerms] = useState<GetTermsResponse[]>([]);
   const [brandTerms, setBrandTerms] = useState<GetTermsResponse[]>([]);
   const [fetchedPackageTerms, setFetchedPackageTerms] = useState<
@@ -111,22 +109,6 @@ const ReservationPublicPage = ({ token }: Props) => {
         setNoContract(false);
         const res = await getContractByToken(token);
         setData(res);
-
-        // YMD (booking.eventDate) or ISO (contract.createdAt) fallback; kept as
-        // the original string — parseLocalDate (used by the consuming
-        // components) already discriminates the two formats, so re-parsing to
-        // a Date here would only risk a UTC round-trip shifting the day.
-        const eventDateRaw = getEventDate(res.bookings) ?? res.contract.createdAt;
-        setEventDate(eventDateRaw ?? null);
-
-        setReservationDates(
-          toReservationDates(
-            res.contract.createdAt,
-            res.bookings,
-            // Earlier contracts hold placeholder times, never an agreed schedule.
-            Boolean(res.sale),
-          ),
-        );
       } catch (e: unknown) {
         const status = (e as { response?: { status?: number } })?.response
           ?.status;
@@ -177,10 +159,29 @@ const ReservationPublicPage = ({ token }: Props) => {
     }
   }, [data?.contract, data?.packages, data?.sale, reservationBrandId]);
 
+  // YMD (booking.eventDate) or ISO (contract.createdAt) fallback; kept as the
+  // original string — parseLocalDate (used by the consuming components) already
+  // discriminates the two formats, so re-parsing to a Date here would only risk
+  // a UTC round-trip shifting the day.
+  const eventDate = data
+    ? (getEventDate(data.bookings) ?? data.contract.createdAt ?? null)
+    : null;
+  const reservationDates = useMemo(
+    () =>
+      data
+        ? toReservationDates(
+            data.contract.createdAt,
+            data.bookings,
+            // Earlier contracts hold placeholder times, never an agreed schedule.
+            Boolean(data.sale),
+          )
+        : [],
+    [data],
+  );
+
   const sale = data?.sale;
   const cancelled = Boolean(sale) && data?.contract.status === "cancelled";
-  // An unpaid contract of the previous system is still a quote.
-  const isQuote = Boolean(data) && !sale && (data?.paidAmount ?? 0) <= 0;
+  const isQuote = data ? isLegacyQuote(data) : false;
   const items = data?.packages ?? [];
   const extraItems = data?.extras ?? [];
   const packagesForPrep = useMemo(() => {
@@ -215,6 +216,20 @@ const ReservationPublicPage = ({ token }: Props) => {
     }
     return Array.from(dedup.values());
   }, [fetchedPackageTerms, items]);
+
+  // Read again: the page may have been open since before the last payment.
+  const getSheet = async () => {
+    const link = token ?? "";
+    const [current, currentNotes] = await Promise.all([
+      getContractByToken(link),
+      data ? getPublicNotes(data.contract.id, "contract") : [],
+    ]);
+    setData(current);
+    return buildContractSheet(current, currentNotes, {
+      token: link,
+      link: `${window.location.origin}/reserva/${link}`,
+    });
+  };
 
   const showNav = Boolean(!loading && !error && data);
 
@@ -267,6 +282,7 @@ const ReservationPublicPage = ({ token }: Props) => {
                 <TrackedBlock id="notes">
                   <ReservationNotesSection notes={notes} />
                 </TrackedBlock>
+                <DownloadSheetButton getSheet={getSheet} />
               </>
             );
           },
@@ -425,7 +441,7 @@ const ReservationPublicPage = ({ token }: Props) => {
       {cancelled && (
         <div className={styles.contentMax}>
           <Alert variant="warning">
-            Este contrato está cancelado. Tu fecha ya no está reservada.
+            {CANCELLED_CONTRACT_NOTICE}
           </Alert>
         </div>
       )}

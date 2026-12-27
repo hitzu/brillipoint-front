@@ -1,5 +1,7 @@
 import type { ContractBooking } from "../../../interfaces";
+import { formatLongSpanishDate, parseLocalDate } from "@common/dates";
 import { CONTRACT_SLOT_PURPOSE } from "@common/translations";
+import type { PublicQuoteOffer } from "../../quoter/types";
 
 export interface ReservationDateRow {
   key: string;
@@ -50,6 +52,39 @@ export const toReservationDates = (
     ...(withSchedule && { schedule: toSchedule(booking) }),
   })),
 ];
+
+/** The quoted date as the contract will list it; no date, no rows. */
+export const toQuoteDates = ({
+  eventDate,
+  startTime,
+  endTime,
+}: Pick<
+  PublicQuoteOffer,
+  "eventDate" | "startTime" | "endTime"
+>): ReservationDateRow[] =>
+  eventDate
+    ? [
+        {
+          key: CONTRACT_SLOT_PURPOSE.EVENT,
+          purpose: CONTRACT_SLOT_PURPOSE.EVENT,
+          date: eventDate,
+          schedule:
+            startTime && endTime
+              ? `${startTime.slice(0, 5)} a ${endTime.slice(0, 5)}`
+              : undefined,
+        },
+      ]
+    : [];
+
+// Bookings carry a plain YYYY-MM-DD (calendar day, no timezone); the creation
+// date is an ISO timestamp and must be converted to the viewer's local time.
+const toDisplayDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) ? parseLocalDate(value) : new Date(value);
+
+export const formatReservationDate = ({ date, schedule }: ReservationDateRow) =>
+  `${date ? formatLongSpanishDate(toDisplayDate(date)) : "—"}${
+    schedule ? `, ${schedule}` : ""
+  }`;
 
 /**
  * Main event date (YYYY-MM-DD): earliest event-purpose booking, otherwise

@@ -1,22 +1,6 @@
 import { Col, Row } from "react-bootstrap";
 import styles from "@assets/css/contract-public.module.css";
-import { formatDay } from "../../quoter/quoteStatus";
-
-export const QUOTE_NOTICE_TITLE = "Esta es tu cotización";
-
-/** What a quote promises. Shared by the page and its PDF. */
-export const quoteNoticeText = ({
-  validUntil,
-  expired,
-}: {
-  validUntil: string | null;
-  expired: boolean;
-}) =>
-  expired
-    ? "Esta cotización ha vencido. Contáctanos para consultar la disponibilidad de tu fecha."
-    : `Tu fecha no está apartada hasta que reserves con tu anticipo.${
-        validUntil ? ` Vigente hasta el ${formatDay(validUntil)}.` : ""
-      }`;
+import { QUOTE_NOTICE_TITLE, quoteNoticeText } from "../utils/publicNotices";
 
 /** The only thing that tells a quote apart from its contract. */
 export const ReservationPreviewNotice = (props: {

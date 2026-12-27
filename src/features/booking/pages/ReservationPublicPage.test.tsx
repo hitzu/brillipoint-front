@@ -9,6 +9,7 @@ import {
   getPublicBrandTerms,
   getTerms,
 } from "../../../api/services/termsService";
+import { downloadReservationSheet } from "../pdf/downloadReservationSheet";
 import ReservationPublicPage from "./ReservationPublicPage";
 
 vi.mock("next/router", () => ({
@@ -31,6 +32,9 @@ vi.mock("../../../api/services/termsService", () => ({
   getPublicBrandTerms: vi.fn(),
   getPublicTerms: vi.fn(),
   getTerms: vi.fn(),
+}));
+vi.mock("../pdf/downloadReservationSheet", () => ({
+  downloadReservationSheet: vi.fn(),
 }));
 vi.mock("../tracking/reservationTracker", () => ({
   RESERVATION_ACTIONS: {},
@@ -318,5 +322,33 @@ describe("ReservationPublicPage", () => {
     renderPage();
 
     expect(screen.queryByText("Tu reserva")).toBeNull();
+  });
+
+  it("downloads the payments and balance of that moment", async () => {
+    vi.mocked(getContractByToken).mockResolvedValueOnce(detail() as never);
+    renderPage();
+    const button = await screen.findByRole("button", { name: "Descargar PDF" });
+    const paid = detail();
+    paid.payments.push({
+      id: 2,
+      amount: 3150,
+      method: "cash",
+      receivedAt: "2026-12-26T10:00:00.000Z",
+    });
+    vi.mocked(getContractByToken).mockResolvedValueOnce({
+      ...paid,
+      paidAmount: 4150,
+      balanceDue: 0,
+    } as never);
+    fireEvent.click(button);
+
+    await vi.waitFor(() =>
+      expect(downloadReservationSheet).toHaveBeenCalledTimes(1),
+    );
+    const [sheet] = vi.mocked(downloadReservationSheet).mock.calls[0];
+    expect(sheet.title).toBe("Contrato");
+    expect(sheet.payments).toHaveLength(2);
+    expect(sheet.money.at(-1)?.value).toBe("Pagado en su totalidad");
+    expect(await screen.findByText("✓ Pagado en su totalidad")).toBeTruthy();
   });
 });

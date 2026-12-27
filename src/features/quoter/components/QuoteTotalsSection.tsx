@@ -1,10 +1,9 @@
 import { Col, Row } from "react-bootstrap";
 import styles from "@assets/css/contract-public.module.css";
 import { ReservationTotals } from "../../booking/components/ReservationTotals";
+import { QUOTE_TRANSPORT_NOTE } from "../../booking/utils/publicNotices";
+import { PRICES_NOTE } from "../../booking/utils/reservationFinance";
 import type { PublicQuoteOffer } from "../types";
-
-export const QUOTE_TRANSPORT_NOTE =
-  "Traslado por confirmar según la ubicación de tu evento";
 
 export const QuoteTotalsSection = ({ quote }: { quote: PublicQuoteOffer }) => (
   <Row className={`mb-4 ${styles["center-information-content"]}`}>
@@ -22,9 +21,7 @@ export const QuoteTotalsSection = ({ quote }: { quote: PublicQuoteOffer }) => (
             origin="quoter"
           />
           <div className={styles.divider} />
-          <div className={styles.emptySubText}>
-            Todos los precios están en pesos mexicanos (MXN).
-          </div>
+          <div className={styles.emptySubText}>{PRICES_NOTE}</div>
           <div className={styles.emptySubText}>{QUOTE_TRANSPORT_NOTE}</div>
         </div>
       </section>

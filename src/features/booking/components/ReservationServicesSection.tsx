@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Col, Row } from "react-bootstrap";
 import styles from "@assets/css/contract-public.module.css";
 import { ContractPackages } from "../../../interfaces";
+import { getPackageProductNames } from "../utils/packageProducts";
 
 export const ReservationServicesSection = ({
   items,
@@ -40,13 +41,7 @@ export const ReservationServicesSection = ({
             ) : (
               <ul className={styles.list}>
                 {items.map((it) => {
-                  // Deliverables are frozen at contracting time; the catalog is
-                  // only a fallback for contracts created before that existed.
-                  const products = it.deliverables?.length
-                    ? it.deliverables.map((item) => item.name)
-                    : (it.package?.packageProducts
-                        ?.map((pp) => pp.product?.name)
-                        .filter(Boolean) ?? []);
+                  const products = getPackageProductNames(it);
                   const pkg = it.package;
                   const qty = it.quantity ?? 1;
 
