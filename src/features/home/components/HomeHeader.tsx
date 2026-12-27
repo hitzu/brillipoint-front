@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { HOME_LOGOS, HOME_WHATSAPP_LINKS } from "../constants";
 import styles from "../home.module.css";
 import { ExternalLink } from "./ExternalLink";
@@ -21,9 +22,15 @@ export const HomeHeader = () => (
           </a>
         ))}
       </nav>
-      <ExternalLink href={HOME_WHATSAPP_LINKS.quote} className={`${styles.button} ${styles.headerCta}`}>
-        Cotiza tu evento
-      </ExternalLink>
+      <div className={styles.headerActions}>
+        {/* Most visitors are guests, so the app's code is not prefetched for them. */}
+        <Link href="/agenda" prefetch={false} className={styles.staffLink}>
+          Acceso equipo
+        </Link>
+        <ExternalLink href={HOME_WHATSAPP_LINKS.quote} className={`${styles.button} ${styles.headerCta}`}>
+          Cotiza tu evento
+        </ExternalLink>
+      </div>
     </div>
   </header>
 );

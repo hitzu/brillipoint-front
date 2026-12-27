@@ -113,6 +113,28 @@
   filter: brightness(1.05);
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* On phones the label takes two lines so it fits next to the quote button. */
+.staffLink {
+  display: inline-flex;
+  align-items: center;
+  width: min-content;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.headerCta {
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+
 .hero {
   display: grid;
   gap: 32px;
@@ -563,6 +585,21 @@
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+@media (min-width: 480px) {
+  .headerActions {
+    gap: 16px;
+  }
+
+  .staffLink {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .headerCta {
+    padding-inline: 24px;
+  }
 }
 
 @media (min-width: 860px) {

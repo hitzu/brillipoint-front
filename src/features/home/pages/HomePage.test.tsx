@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/head", () => ({ default: () => null }));
@@ -272,6 +272,15 @@ describe("HomePage sections", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
     }
+  });
+
+  it("gives the team a header link to the app in the same tab", () => {
+    render(<HomePage />);
+
+    const link = within(screen.getByRole("banner")).getByRole("link", { name: "Acceso equipo" });
+    expect(link.getAttribute("href")).toBe("/agenda");
+    expect(link.getAttribute("target")).toBeNull();
+    expect(link.closest("nav")).toBeNull();
   });
 
   it("links the three social networks", () => {
