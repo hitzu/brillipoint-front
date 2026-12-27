@@ -42,6 +42,27 @@ describe("toReservationDates", () => {
     expect(rows[1].purpose).toBe("other");
   });
 
+  it("adds the Mexico City schedule of each booking when asked", () => {
+    const rows = toReservationDates(createdAt, [booking({})], true);
+
+    expect(rows[0].schedule).toBeUndefined();
+    expect(rows[1].schedule).toBe("14:00 a 18:00");
+  });
+
+  it("invents no schedule from missing or broken times", () => {
+    const rows = toReservationDates(
+      createdAt,
+      [
+        booking({ serviceStartsAt: null as never }),
+        booking({ serviceEndsAt: "nope" }),
+      ],
+      true,
+    );
+
+    expect(rows[1].schedule).toBeUndefined();
+    expect(rows[2].schedule).toBeUndefined();
+  });
+
   it("tolerates a missing bookings array", () => {
     expect(toReservationDates(createdAt, undefined)).toHaveLength(1);
   });

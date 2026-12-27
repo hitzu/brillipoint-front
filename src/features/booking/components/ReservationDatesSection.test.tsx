@@ -50,4 +50,23 @@ describe("ReservationDatesSection", () => {
 
     expect(screen.getByText(/22 de septiembre de 2026/)).toBeTruthy();
   });
+
+  it("adds the schedule next to its date", () => {
+    render(
+      <ReservationDatesSection
+        dates={[
+          {
+            key: "event",
+            purpose: "event",
+            date: "2026-01-16",
+            schedule: "16:00 a 18:00",
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText(/16 de enero de 2026, 16:00 a 18:00$/),
+    ).toBeTruthy();
+  });
 });

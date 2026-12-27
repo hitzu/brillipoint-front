@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as quoter from "../../../api/services/quoterService";
 import type { PublicQuote, PublicQuoteOffer } from "../types";
@@ -80,8 +80,8 @@ describe("QuotePublicPage", () => {
       "Ana",
       "14 de febrero de 2027",
       "16:00 a 18:00",
-      "Precios válidos hasta el 15 de enero de 2027.",
-      "Esta cotización no aparta tu fecha.",
+      "Esta es tu cotización",
+      "Tu fecha no está apartada hasta que reserves con tu anticipo. Vigente hasta el 15 de enero de 2027.",
       "Photobooth",
       "2 × $1,500.00",
       "1 de cortesía",
@@ -89,9 +89,10 @@ describe("QuotePublicPage", () => {
       "1 Álbum",
       "2 horas",
       "Descuento 10%",
-      "$3,000.00",
-      "$1,740.00",
-      "$1,260.00",
+      "Subtotal$3,000",
+      "Descuentos–$1,740",
+      "Total$1,260 MXN",
+      "Traslado por confirmar según la ubicación de tu evento",
     ])
       expect(text).toContain(shown);
     expect(text).not.toContain(EXPIRED);
@@ -138,8 +139,9 @@ describe("QuotePublicPage", () => {
     const text = await open(offer({ expired: true }));
 
     expect(text).toContain(EXPIRED);
-    expect(text).toContain("$1,260.00");
-    expect(text).not.toContain("Precios válidos");
+    expect(text).toContain("$1,260 MXN");
+    expect(text).not.toContain("Vigente hasta");
+    expect(text).not.toContain("hasta que reserves");
 
     openTab("Términos");
     expect(screen.getByText("Solo se entrega a personas adultas.")).toBeTruthy();
@@ -169,7 +171,7 @@ describe("QuotePublicPage", () => {
       "1. Entrega a adultosSolo se entrega a personas adultas.",
       "2. EspacioDos metros libres.Ejemplo: Junto a la pared.En pocas palabras: Deja lugar.",
     ]);
-    expect(document.body.textContent).not.toContain("$1,260.00");
+    expect(document.body.textContent).not.toContain("$1,260 MXN");
     expect(screen.getByText("Brillipoint")).toBeTruthy();
     expect(
       screen.getByRole("link", { name: "Escríbenos por WhatsApp" })
@@ -177,7 +179,7 @@ describe("QuotePublicPage", () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
 
     openTab("Resumen");
-    expect(document.body.textContent).toContain("$1,260.00");
+    expect(document.body.textContent).toContain("$1,260 MXN");
     expect(screen.queryByText("Dos metros libres.")).toBeNull();
   });
 
@@ -187,6 +189,24 @@ describe("QuotePublicPage", () => {
     openTab("Términos");
 
     expect(screen.getByText("No hay términos y condiciones que mostrar.")).toBeTruthy();
+  });
+
+  it("leaves out the date section without a date, and the schedule without hours", async () => {
+    const text = await open(offer({ startTime: null, endTime: null }));
+    expect(text).toContain("14 de febrero de 2027");
+    expect(text).not.toContain("16:00");
+
+    cleanup();
+    expect(await open(offer({ eventDate: null }))).not.toContain(
+      "Fechas de los eventos"
+    );
+  });
+
+  it("shows no email or phone fields", async () => {
+    const text = await open(offer());
+
+    expect(text).not.toContain("Email");
+    expect(text).not.toContain("Teléfono");
   });
 
   it("shows no prices once cancelled", async () => {

@@ -5,6 +5,7 @@ import { translatePaymentMethod } from "../../../shared/constants/paymentMethods
 import { formatContractAmount } from "../../../shared/utils/formatContractAmount";
 import { formatLongSpanishDate } from "@common/dates";
 import { useMemo } from "react";
+import { ReservationTotals } from "./ReservationTotals";
 import {
   RESERVATION_ACTIONS,
   trackReservationAction,
@@ -61,35 +62,17 @@ export const ReservationFinanceSection = ({
     <Row className={`mb-4 ${styles["center-information-content"]}`}>
       <Col xs={12} md={10}>
         <section className={styles.card}>
-          <h2 className={styles.sectionTitle}>Tu pago y saldo</h2>
+          <h2 className={styles.sectionTitle}>Total y pagos</h2>
           <div
             className={styles.sectionBody}
             style={{ display: "grid", gap: "0.75rem" }}
           >
-            {contract.discountTotal > 0 && (
-              <>
-                <div className={styles.financeRow}>
-                  <span>Subtotal</span>
-                  <span translate="no" className={styles.financeValue}>
-                    {formatMoney(contract.subtotal)}
-                  </span>
-                </div>
-                <div className={styles.financeRow}>
-                  <span>Descuentos</span>
-                  <span translate="no" className={styles.financeDiscount}>
-                    –{formatMoney(contract.discountTotal)}
-                  </span>
-                </div>
-              </>
-            )}
-
-            <div className={styles.financeRow}>
-              <span>Total del contrato</span>
-              <span translate="no" className={styles.financeValue}>
-                {formatMoney(contract.total)}
-                <span className={styles.moveValueText}> MXN</span>
-              </span>
-            </div>
+            <ReservationTotals
+              subtotal={contract.subtotal}
+              discountTotal={contract.discountTotal}
+              total={contract.total}
+              origin={contract.origin}
+            />
 
             <div className={styles.financeRow}>
               <span>{cancelled ? "Pagos cancelados" : "Pagos recibidos"}</span>

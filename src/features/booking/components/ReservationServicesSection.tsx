@@ -23,7 +23,7 @@ export const ReservationServicesSection = ({
     <Row className={`mb-4 ${styles["center-information-content"]}`}>
       <Col xs={12} md={10}>
         <section className={styles.card}>
-          <h2 className={styles.sectionTitle}>Servicios contratados</h2>{" "}
+          <h2 className={styles.sectionTitle}>Servicios</h2>{" "}
           <button
             type="button"
             className={styles.detailToggle}

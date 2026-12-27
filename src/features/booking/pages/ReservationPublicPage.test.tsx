@@ -194,4 +194,129 @@ describe("ReservationPublicPage", () => {
     expect(screen.queryByText("Pagos recibidos")).toBeNull();
     expect(screen.queryByText("Saldo a pagar el día del evento")).toBeNull();
   });
+
+  it("reads the same before and after the quote becomes a contract", async () => {
+    const { sale, ...contractDetail } = detail();
+    const offer = {
+      items: [{ ...sale.items[0], total: 4000, discountAmounts: [150] }],
+      discounts: [{ type: "amount" as const, value: 100, label: "Expo" }],
+      discountAmounts: [100],
+      rules: sale.rules,
+    };
+    const sections = () =>
+      Object.fromEntries(
+        screen.getAllByRole("heading", { level: 2 }).map((heading) => [
+          heading.textContent,
+          heading.closest("section")?.textContent,
+        ]),
+      );
+
+    vi.mocked(getContractByToken).mockRejectedValue(failure(404));
+    vi.mocked(getPublicQuote).mockResolvedValue({
+      ...offer,
+      status: "active",
+      expired: false,
+      validUntil: "2027-01-15",
+      brand: sale.brand,
+      customerName: "Ana López",
+      eventDate: "2027-02-14",
+      startTime: "16:00",
+      endTime: "18:00",
+      initial: 4150,
+      savings: 250,
+      total: 3900,
+    });
+    renderPage();
+    await screen.findByText("Photobooth");
+    const quote = sections();
+    cleanup();
+
+    vi.mocked(getContractByToken).mockResolvedValue({
+      ...contractDetail,
+      contract: {
+        ...contractDetail.contract,
+        origin: "quoter",
+        discountTotal: 250,
+        total: 3900,
+      },
+      bookings: [
+        {
+          id: 1,
+          status: "confirmed",
+          purpose: "event",
+          eventDate: "2027-02-14",
+          serviceStartsAt: "2027-02-14T22:00:00.000Z",
+          serviceEndsAt: "2027-02-15T00:00:00.000Z",
+          title: null,
+          venueName: null,
+        },
+      ],
+      sale: { ...offer, brand: sale.brand },
+    } as never);
+    renderPage();
+    await screen.findByText("Photobooth");
+    const contract = sections();
+
+    const { "Esta es tu cotización": notice, ...shared } = quote;
+    expect(notice).toBeTruthy();
+    expect(Object.keys(shared)).toEqual(Object.keys(contract));
+    expect(shared.Servicios).toBe(contract.Servicios);
+    const event = "Evento Principaldomingo 14 de febrero de 2027, 16:00 a 18:00";
+    const money = "Subtotal$4,150Descuentos–$250Total$3,900 MXN";
+    for (const page of [shared, contract]) {
+      expect(page["Fechas de los eventos"]).toContain(event);
+      expect(page["Total y pagos"]).toContain(money);
+      expect(page["Datos del cliente"]).toContain("FolioABC");
+    }
+  });
+
+  it("calls an unpaid contract of the previous system a quote", async () => {
+    const { sale, ...legacy } = detail();
+    vi.mocked(getContractByToken).mockResolvedValue({
+      ...legacy,
+      payments: [],
+      paidAmount: 0,
+    } as never);
+
+    renderPage();
+
+    expect(await screen.findByText("Esta es tu cotización")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Tu cotización" }),
+    ).toBeTruthy();
+    expect(screen.getByAltText("Brillipoint")).toBeTruthy();
+  });
+
+  it("keeps a paid contract of the previous system as a reservation", async () => {
+    const { sale, ...legacy } = detail();
+    vi.mocked(getContractByToken).mockResolvedValue({
+      ...legacy,
+      bookings: [
+        {
+          id: 1,
+          purpose: "event",
+          eventDate: "2027-02-14",
+          serviceStartsAt: "2027-02-14T22:00:00.000Z",
+          serviceEndsAt: "2027-02-15T00:00:00.000Z",
+        },
+      ],
+    } as never);
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Tu reserva" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Esta es tu cotización")).toBeNull();
+    expect(screen.queryByText(/16:00/)).toBeNull();
+    expect(screen.getByText("Servicios")).toBeTruthy();
+  });
+
+  it("does not call it a reservation while it loads", () => {
+    vi.mocked(getContractByToken).mockReturnValue(new Promise(() => {}));
+
+    renderPage();
+
+    expect(screen.queryByText("Tu reserva")).toBeNull();
+  });
 });

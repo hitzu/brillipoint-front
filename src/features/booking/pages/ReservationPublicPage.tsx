@@ -1,9 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
-import Image from "next/image";
-import Head from "next/head";
-import { Alert, Container, Row, Col } from "react-bootstrap";
-import logoDark from "@assets/images/logo-experience-black.png";
+import { Alert, Row, Col } from "react-bootstrap";
 import styles from "@assets/css/contract-public.module.css";
 import { getContractByToken } from "../../../api/services/contractService";
 import {
@@ -20,6 +17,8 @@ import { QuotePublicPage } from "../../quoter/pages/QuotePublicPage";
 import { ReservationSaleSection } from "../components/ReservationSaleSection";
 import { ReservationSaleTerms } from "../components/ReservationSaleTerms";
 import { getPublicNotes } from "../../../api/services/notesService";
+import { PublicPageShell } from "../components/PublicPageShell";
+import { PublicPageSkeleton } from "../components/PublicPageSkeleton";
 import { SocialMediaPlugin } from "../components/SocialMediaPlugin";
 import TermsAndConditions from "../components/TermsAndConditions";
 import { ReservationClientSection } from "../components/ReservationClientSection";
@@ -49,6 +48,7 @@ import {
   ReservationDateRow,
   toReservationDates,
 } from "../utils/reservationDates";
+import { getLegacyQuoteValidity } from "../utils/legacyQuote";
 
 type Props = {
   token?: string;
@@ -120,7 +120,12 @@ const ReservationPublicPage = ({ token }: Props) => {
         setEventDate(eventDateRaw ?? null);
 
         setReservationDates(
-          toReservationDates(res.contract.createdAt, res.bookings),
+          toReservationDates(
+            res.contract.createdAt,
+            res.bookings,
+            // Earlier contracts hold placeholder times, never an agreed schedule.
+            Boolean(res.sale),
+          ),
         );
       } catch (e: unknown) {
         const status = (e as { response?: { status?: number } })?.response
@@ -174,6 +179,8 @@ const ReservationPublicPage = ({ token }: Props) => {
 
   const sale = data?.sale;
   const cancelled = Boolean(sale) && data?.contract.status === "cancelled";
+  // An unpaid contract of the previous system is still a quote.
+  const isQuote = Boolean(data) && !sale && (data?.paidAmount ?? 0) <= 0;
   const items = data?.packages ?? [];
   const extraItems = data?.extras ?? [];
   const packagesForPrep = useMemo(() => {
@@ -228,7 +235,12 @@ const ReservationPublicPage = ({ token }: Props) => {
             return (
               <>
                 <TrackedBlock id="client">
-                  <ReservationClientSection contract={data.contract} />
+                  <ReservationClientSection
+                    name={data.contract.clientName}
+                    token={data.contract.token}
+                    email={data.contract.clientEmail}
+                    phone={data.contract.clientPhone}
+                  />
                 </TrackedBlock>
                 <TrackedBlock id="dates">
                   <ReservationDatesSection dates={reservationDates} />
@@ -385,41 +397,7 @@ const ReservationPublicPage = ({ token }: Props) => {
   const activeSection = sections.find((s) => s.id === safeActiveSectionId);
 
   const contentNode = loading ? (
-    <div className={styles.contentMax}>
-      <div style={{ display: "grid", gap: "1rem" }}>
-        <section className={styles.card}>
-          <div className={styles.skeletonLineMd} style={{ margin: 0 }} />
-          <div className={styles.sectionBody}>
-            <Container fluid className={styles.noPad}>
-              <Row className={styles.gutterMd}>
-                <Col xs={12} md={6}>
-                  <div className={styles.skeletonBox} />
-                </Col>
-                <Col xs={12} md={6}>
-                  <div className={styles.skeletonBox} />
-                </Col>
-                <Col xs={12} md={6}>
-                  <div className={styles.skeletonBox} />
-                </Col>
-                <Col xs={12} md={6}>
-                  <div className={styles.skeletonBox} />
-                </Col>
-              </Row>
-            </Container>
-          </div>
-        </section>
-
-        <section className={styles.card}>
-          <div className={styles.skeletonLineMd} style={{ margin: 0 }} />
-          <div className={styles.sectionBody}>
-            <div style={{ display: "grid", gap: "0.75rem" }}>
-              <div className={styles.skeletonBox} />
-              <div className={styles.skeletonBox} />
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
+    <PublicPageSkeleton />
   ) : error || !data ? (
     <div className={styles.contentMax}>
       <section className={`${styles.card} ${styles.errorCard}`}>
@@ -439,10 +417,9 @@ const ReservationPublicPage = ({ token }: Props) => {
     </div>
   ) : (
     <>
-      {!sale && (
+      {isQuote && (
         <ReservationPreviewNotice
-          paidAmount={data.paidAmount ?? 0}
-          createdAt={data.contract.createdAt}
+          {...getLegacyQuoteValidity(data.contract.createdAt)}
         />
       )}
       {cancelled && (
@@ -459,58 +436,13 @@ const ReservationPublicPage = ({ token }: Props) => {
   if (noContract) return <QuotePublicPage token={token} />;
 
   return (
-    <div className={styles.contractPublicContainer}>
-      <Head>
-        <title>{`Tu reserva | ${sale?.brand.name ?? "Brillipoint"}`}</title>
-      </Head>
-      <div className={styles.stickyHeader}>
-        <div className={styles.contentMax}>
-          <header className={[styles.header, styles.headerSticky].join(" ")}>
-            <div className={styles.headerTitleRow}>
-              {!sale ? (
-                <Image
-                  src={logoDark}
-                  alt="Brillipoint"
-                  width={36}
-                  height={36}
-                  className={styles.headerLogo}
-                />
-              ) : sale.brand.logoUrl ? (
-                <img
-                  src={sale.brand.logoUrl}
-                  alt={sale.brand.name}
-                  style={{ height: 36 }}
-                />
-              ) : (
-                <strong>{sale.brand.name}</strong>
-              )}
-              <h1 className={styles.title}>Tu reserva</h1>
-            </div>
-
-            {/* Desktop: underline tabs in header */}
-            {showNav ? (
-              <div className={styles.tabsWrap}>
-                <div className={styles.tabPillsRow}>
-                  {sections.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={[
-                        styles.tabPill,
-                        safeActiveSectionId === s.id ? styles.tabPillActive : "",
-                      ].join(" ")}
-                      onClick={() => selectSection(s.id)}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </header>
-        </div>
-      </div>
-
+    <PublicPageShell
+      title={loading ? undefined : isQuote ? "Tu cotización" : "Tu reserva"}
+      brand={sale?.brand}
+      tabs={showNav ? sections : []}
+      activeTab={safeActiveSectionId}
+      onSelectTab={selectSection}
+    >
       {contentNode}
 
       {/* SOCIAL MEDIA PLUGIN */}
@@ -520,26 +452,7 @@ const ReservationPublicPage = ({ token }: Props) => {
           eventDate={eventDate}
         />
       ) : null}
-
-      {/* Mobile: fixed bottom nav */}
-      {showNav ? (
-        <nav className={styles.bottomNav} aria-label="Secciones">
-          {sections.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={[
-                styles.bottomNavPill,
-                safeActiveSectionId === s.id ? styles.bottomNavPillActive : "",
-              ].join(" ")}
-              onClick={() => selectSection(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </nav>
-      ) : null}
-    </div>
+    </PublicPageShell>
   );
 };
 

@@ -24,7 +24,7 @@ export const Discounts = ({
 );
 
 export const Line = ({ line }: { line: PublicQuoteLine }) => (
-  <li className="list-group-item px-0">
+  <li className="list-group-item bg-transparent px-0">
     <div className="d-flex justify-content-between gap-3">
       <strong>{line.name}</strong>
       <span className="text-nowrap">

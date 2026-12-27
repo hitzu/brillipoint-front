@@ -29,6 +29,7 @@ export const ReservationDatesSection = ({
                   {row.date
                     ? formatLongSpanishDate(toDisplayDate(row.date))
                     : "—"}
+                  {row.schedule && `, ${row.schedule}`}
                 </span>
               </div>
             ))}

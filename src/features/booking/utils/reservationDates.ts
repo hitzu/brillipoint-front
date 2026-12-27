@@ -6,7 +6,25 @@ export interface ReservationDateRow {
   purpose: string;
   /** YYYY-MM-DD for bookings, ISO timestamp for the creation date. */
   date: string;
+  /** "16:00 a 18:00", only when a schedule was agreed. */
+  schedule?: string;
 }
+
+const eventTime = new Intl.DateTimeFormat("es-MX", {
+  timeZone: "America/Mexico_City",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const toSchedule = (booking: ContractBooking): string | undefined => {
+  if (!booking.serviceStartsAt || !booking.serviceEndsAt) return undefined;
+  const times = [booking.serviceStartsAt, booking.serviceEndsAt].map(
+    (value) => new Date(value),
+  );
+  if (times.some((time) => Number.isNaN(time.getTime()))) return undefined;
+  return times.map((time) => eventTime.format(time)).join(" a ");
+};
 
 const byEventDate = (a: ContractBooking, b: ContractBooking) =>
   a.eventDate.localeCompare(b.eventDate);
@@ -18,6 +36,7 @@ const byEventDate = (a: ContractBooking, b: ContractBooking) =>
 export const toReservationDates = (
   contractCreatedAt: string,
   bookings: ContractBooking[] | undefined,
+  withSchedule = false,
 ): ReservationDateRow[] => [
   {
     key: CONTRACT_SLOT_PURPOSE.CREATION_DATE,
@@ -28,6 +47,7 @@ export const toReservationDates = (
     key: `booking-${booking.id}`,
     purpose: booking.purpose ?? CONTRACT_SLOT_PURPOSE.OTHER,
     date: booking.eventDate,
+    ...(withSchedule && { schedule: toSchedule(booking) }),
   })),
 ];
 
