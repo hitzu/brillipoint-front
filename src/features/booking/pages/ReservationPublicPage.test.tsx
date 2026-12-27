@@ -274,6 +274,35 @@ describe("ReservationPublicPage", () => {
     }
   });
 
+  it("opens the contract when the quote became one with the page open", async () => {
+    const { sale } = detail();
+    vi.mocked(getContractByToken).mockRejectedValueOnce(failure(404));
+    vi.mocked(getPublicQuote).mockResolvedValueOnce({
+      ...sale,
+      status: "active",
+      expired: false,
+      validUntil: "2027-01-15",
+      customerName: "Ana López",
+      eventDate: null,
+      startTime: null,
+      endTime: null,
+      initial: 4150,
+      savings: 0,
+      total: 4150,
+    } as never);
+    renderPage();
+    const button = await screen.findByRole("button", { name: "Descargar PDF" });
+    vi.mocked(getPublicQuote).mockRejectedValueOnce(failure(404));
+    vi.mocked(getContractByToken).mockResolvedValueOnce(detail() as never);
+    fireEvent.click(button);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Tu reserva" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(downloadReservationSheet).not.toHaveBeenCalled();
+  });
+
   it("calls an unpaid contract of the previous system a quote", async () => {
     const { sale, ...legacy } = detail();
     vi.mocked(getContractByToken).mockResolvedValue({

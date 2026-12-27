@@ -17,6 +17,9 @@ import { toQuoteDates } from "../../booking/utils/reservationDates";
 import { QuoteTotalsSection } from "../components/QuoteTotalsSection";
 import type { PublicQuote, PublicQuoteOffer } from "../types";
 
+const getStatus = (failure: unknown) =>
+  (failure as { response?: { status?: number } }).response?.status;
+
 type TabId = "summary" | "terms";
 
 const TABS: { id: TabId; label: string }[] = [
@@ -28,17 +31,26 @@ const Offer = ({
   quote,
   token,
   onRefresh,
+  onGone,
 }: {
   quote: PublicQuoteOffer;
   token: string | undefined;
   onRefresh: (quote: PublicQuote) => void;
+  onGone?: () => void;
 }) => {
   const dates = toQuoteDates(quote);
 
   // Read again: the quote may have changed since the page was opened.
   const getSheet = async () => {
     const link = token ?? "";
-    const current = await getPublicQuote(link);
+    let current: PublicQuote;
+    try {
+      current = await getPublicQuote(link);
+    } catch (failure) {
+      if (getStatus(failure) !== 404 || !onGone) throw failure;
+      onGone();
+      return null;
+    }
     onRefresh(current);
     if (current.status === "cancelled") return null;
     return buildQuoteSheet(current, {
@@ -62,7 +74,14 @@ const Offer = ({
   );
 };
 
-export const QuotePublicPage = ({ token }: { token: string | undefined }) => {
+export const QuotePublicPage = ({
+  token,
+  onGone,
+}: {
+  token: string | undefined;
+  /** The open quote no longer exists, e.g. it became a contract. */
+  onGone?: () => void;
+}) => {
   const [quote, setQuote] = useState<PublicQuote | null>(null);
   const [tab, setTab] = useState<TabId>("summary");
   const [error, setError] = useState<"missing" | "failed" | null>(null);
@@ -73,8 +92,7 @@ export const QuotePublicPage = ({ token }: { token: string | undefined }) => {
     try {
       setQuote(await getPublicQuote(token));
     } catch (failure) {
-      const status = (failure as { response?: { status?: number } }).response
-        ?.status;
+      const status = getStatus(failure);
       // The API answers 400 when the token is not a uuid, e.g. a truncated link.
       setError(status === 404 || status === 400 ? "missing" : "failed");
     }
@@ -129,7 +147,12 @@ export const QuotePublicPage = ({ token }: { token: string | undefined }) => {
       )}
       {offer &&
         (tab === "summary" ? (
-          <Offer quote={offer} token={token} onRefresh={setQuote} />
+          <Offer
+            quote={offer}
+            token={token}
+            onRefresh={setQuote}
+            onGone={onGone}
+          />
         ) : (
           <ReservationSaleTerms rules={offer.rules} />
         ))}

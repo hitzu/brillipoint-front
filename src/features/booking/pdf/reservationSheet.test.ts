@@ -242,6 +242,17 @@ describe("buildContractSheet", () => {
     ]);
   });
 
+  it("still prints a contract that has no client name", () => {
+    const { contract: stored } = contract;
+    const unnamed = { ...stored, clientName: null as unknown as string };
+    const { client } = buildContractSheet(
+      { ...contract, contract: unnamed },
+      [],
+      context,
+    );
+    expect(row(client, "Nombre")).toBe("—");
+  });
+
   it("adds a quoted transport and says when everything is paid", () => {
     const settled = buildContractSheet(
       {

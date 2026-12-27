@@ -100,26 +100,26 @@ const ReservationPublicPage = ({ token }: Props) => {
       : (data?.packages?.[0]?.package?.brandId ?? 0);
   }, [router.query.brand, router.query.brandId, data?.packages]);
 
-  useEffect(() => {
-    const loadContract = async () => {
-      if (!token) return;
-      try {
-        setLoading(true);
-        setError(null);
-        setNoContract(false);
-        const res = await getContractByToken(token);
-        setData(res);
-      } catch (e: unknown) {
-        const status = (e as { response?: { status?: number } })?.response
-          ?.status;
-        if (status === 404) setNoContract(true);
-        else
-          setError("No se pudo cargar tu reserva. Intenta de nuevo más tarde.");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const loadContract = async () => {
+    if (!token) return;
+    try {
+      setLoading(true);
+      setError(null);
+      setNoContract(false);
+      const res = await getContractByToken(token);
+      setData(res);
+    } catch (e: unknown) {
+      const status = (e as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 404) setNoContract(true);
+      else
+        setError("No se pudo cargar tu reserva. Intenta de nuevo más tarde.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     loadContract();
   }, [token]);
 
@@ -449,7 +449,8 @@ const ReservationPublicPage = ({ token }: Props) => {
     </>
   );
 
-  if (noContract) return <QuotePublicPage token={token} />;
+  if (noContract)
+    return <QuotePublicPage token={token} onGone={loadContract} />;
 
   return (
     <PublicPageShell

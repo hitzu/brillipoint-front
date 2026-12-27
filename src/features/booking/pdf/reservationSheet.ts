@@ -226,7 +226,7 @@ export const buildContractSheet = (
         ? { text: CANCELLED_CONTRACT_NOTICE }
         : null,
     client: [
-      { label: "Nombre", value: contract.clientName },
+      { label: "Nombre", value: contract.clientName || "—" },
       { label: "Email", value: contract.clientEmail || "—" },
       { label: "Teléfono", value: contract.clientPhone || "—" },
     ],
