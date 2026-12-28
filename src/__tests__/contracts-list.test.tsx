@@ -47,6 +47,26 @@ afterEach(cleanup);
 
 describe("contract list actions", () => {
   it.each([
+    ["active", null, true],
+    ["confirmed", null, true],
+    ["confirmed", "tok-event", false],
+    ["cancelled", null, false],
+    ["finalized", null, false],
+  ] as const)(
+    "offers creating the event for a %s contract with event %s: %s",
+    async (status, eventToken, offered) => {
+      listed(contract({ status, eventToken }));
+      render(<ContractsListPage />);
+      await screen.findByText("Ana");
+      expect(
+        screen
+          .queryByRole("link", { name: "Crear evento del contrato" })
+          ?.getAttribute("href") ?? null,
+      ).toBe(offered ? "/event-add?contractId=7" : null);
+    },
+  );
+
+  it.each([
     ["quoter", "cancelled", true],
     ["legacy", "cancelled", false],
     ["quoter", "confirmed", false],

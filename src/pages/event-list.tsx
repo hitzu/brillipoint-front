@@ -66,7 +66,7 @@ const EventList = () => {
     try {
       const response = await clearSessionsCache();
       setToastMessage(
-        `Cache limpiado: ${response.cleared.sessions} sesiones, ${response.cleared.galleries} galerías`,
+        `Caché limpiado: ${response.cleared.sessions} sesiones, ${response.cleared.galleries} galerías`,
       );
       setToastVariant("success");
     } catch (error) {
@@ -92,7 +92,7 @@ const EventList = () => {
   const columns = useMemo(
     () => [
       {
-        header: "Key",
+        header: "Clave",
         accessorKey: "key",
         enableColumnFilter: false,
       },
@@ -139,10 +139,11 @@ const EventList = () => {
                 <li
                   className="list-inline-item align-bottom"
                   data-bs-toggle="tooltip"
-                  title="Edit"
+                  title="Editar"
                 >
                   <Link
                     href={`/event-edit/${cellProps.row.original.id}`}
+                    aria-label={`Editar evento ${cellProps.row.original.key}`}
                     className="avtar avtar-xs btn-link-success btn-pc-default"
                   >
                     <i className="ti ti-edit-circle f-18"></i>
@@ -151,10 +152,11 @@ const EventList = () => {
                 <li
                   className="list-inline-item align-bottom"
                   data-bs-toggle="tooltip"
-                  title="Delete"
+                  title="Eliminar"
                 >
                   <Link
                     href="#!"
+                    aria-label={`Eliminar evento ${cellProps.row.original.key}`}
                     className="avtar avtar-xs btn-link-danger btn-pc-default"
                     onClick={() => handleDelete(cellProps.row.original.id)}
                   >
@@ -164,10 +166,11 @@ const EventList = () => {
                 <li
                   className="list-inline-item align-bottom"
                   data-bs-toggle="tooltip"
-                  title="Ver Fotos"
+                  title="Ver fotos"
                 >
                   <Link
                     href={`/photos-list/${cellProps.row.original.token}`}
+                    aria-label={`Ver fotos de ${cellProps.row.original.key}`}
                     className="avtar avtar-xs btn-link-success btn-pc-default"
                   >
                     <i className="ph-duotone ph-images"></i>
@@ -180,6 +183,7 @@ const EventList = () => {
                 >
                   <Link
                     href={`/event-analytics/${cellProps.row.original.token}`}
+                    aria-label={`Ver métricas de ${cellProps.row.original.key}`}
                     className="avtar avtar-xs btn-link-primary btn-pc-default"
                   >
                     <i className="ph-duotone ph-chart-bar"></i>

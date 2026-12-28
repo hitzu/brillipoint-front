@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import Layout from "@layout/index";
 import TableContainer from "@common/TableContainer";
+import { canCreateEvent } from "../../features/events/utils/contractOptions";
 import Link from "next/link";
 import BreadcrumbItem from "@common/BreadcrumbItem";
 import { Alert, Button, Card, Col, Form, Modal, Row } from "react-bootstrap";
@@ -254,6 +255,21 @@ const ContractsListPage = () => {
                     <i className="ti ti-calendar-plus f-18"></i>
                   </Link>
                 </li>
+                {canCreateEvent(cellProps.row.original) && (
+                  <li
+                    className="list-inline-item align-bottom"
+                    data-bs-toggle="tooltip"
+                    title="Crear evento"
+                  >
+                    <Link
+                      href={`/event-add?contractId=${cellProps.row.original.id}`}
+                      className="avtar avtar-xs btn-link-success"
+                      aria-label="Crear evento del contrato"
+                    >
+                      <i className="ti ti-confetti f-18"></i>
+                    </Link>
+                  </li>
+                )}
                 <li
                   className="list-inline-item align-bottom"
                   data-bs-toggle="tooltip"

@@ -239,12 +239,6 @@ const menuItems = [
         dataPage: "event-list",
       },
       {
-        id: "event-edit",
-        label: "Editar evento",
-        link: "/event-edit",
-        dataPage: "event-edit",
-      },
-      {
         id: "event-add",
         label: "Agregar evento",
         link: "/event-add",

@@ -1,6 +1,13 @@
 import Layout from "@layout/index";
+import Link from "next/link";
 import { useRouter } from "next/router";
-import React, { ReactElement, useEffect, useMemo, useState } from "react";
+import React, {
+  ReactElement,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import BreadcrumbItem from "@common/BreadcrumbItem";
 import { Alert, Card, Col, Form, Row, Toast, Button } from "react-bootstrap";
 import { useFormik } from "formik";
@@ -23,7 +30,11 @@ import { getEventTypes } from "../../api/services/eventTypesService";
 import { getEventThemes } from "../../api/services/eventThemesService";
 import { buildUpdateEventPayload } from "../../features/events/utils/eventPayload";
 import EventThemeSection from "../../features/events/theme/EventThemeSection";
-import { matchesEventSearch } from "../../features/events/utils/matchesEventSearch";
+import {
+  getEventApiProblem,
+  keyTakenMessage,
+} from "../../features/events/utils/eventErrors";
+import { isKeyTaken } from "../../features/events/utils/eventKey";
 import * as yup from "yup";
 
 interface EventFormValues {
@@ -51,7 +62,7 @@ const GALLERY_VISIBILITY_LABELS: Record<EventGalleryVisibility, string> = {
 };
 
 const validationSchema = yup.object().shape({
-  key: yup.string().required("La clave del evento es requerida"),
+  key: yup.string().trim().required("La clave del evento es requerida"),
   eventType: yup.string().required("El tipo de evento es requerido"),
   eventThemeId: yup.string().optional(),
   honoreesNames: yup
@@ -83,8 +94,16 @@ const EventEdit = () => {
   const [eventThemes, setEventThemes] = useState<EventThemes[]>([]);
 
   const [contractLabel, setContractLabel] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [allEvents, setAllEvents] = useState<EventV2[]>([]);
+  const [optionsFailed, setOptionsFailed] = useState(false);
+  // Includes keys the API rejected, so the message stays until the key changes.
+  const [knownEvents, setKnownEvents] = useState<
+    { id: number; key: string }[]
+  >([]);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // A ref blocks a second submit before state re-renders the disabled button.
+  const inFlight = useRef(false);
+  const keyInput = useRef<HTMLInputElement>(null);
   const [loadedEvent, setLoadedEvent] = useState<EventV2 | null>(null);
 
   const formik = useFormik<EventFormValues>({
@@ -101,21 +120,44 @@ const EventEdit = () => {
     },
     validationSchema,
     onSubmit: async (values) => {
+      if (inFlight.current) return;
+      if (takenMessage) {
+        keyInput.current?.focus();
+        return;
+      }
+      inFlight.current = true;
+      setSaving(true);
+      setSaveFailed(false);
       try {
         await updateEventById(Number(id), buildUpdateEventPayload(values));
-        setToastMessage("Evento actualizado exitosamente");
+        setLoadedEvent((event) => event && { ...event, key: values.key.trim() });
+        setToastMessage("Cambios guardados");
         setToastVariant("success");
         setShowToast(true);
-      } catch (error: any) {
+      } catch (error) {
         console.error("Error updating event:", error);
-        const msg =
-          error?.response?.data?.message || "Error al actualizar el evento";
-        setToastMessage(msg);
-        setToastVariant("danger");
-        setShowToast(true);
+        if (getEventApiProblem(error) === "keyTaken") {
+          setKnownEvents((known) => [...known, { id: 0, key: values.key }]);
+          keyInput.current?.focus();
+        } else {
+          setSaveFailed(true);
+        }
+      } finally {
+        inFlight.current = false;
+        setSaving(false);
       }
     },
   });
+
+  const { key } = formik.values;
+  const keyChanged =
+    loadedEvent !== null && key.trim() !== loadedEvent.key.trim();
+  const takenMessage =
+    keyChanged && isKeyTaken(knownEvents, key, loadedEvent.id)
+      ? keyTakenMessage(knownEvents, key, loadedEvent.id)
+      : null;
+  const keyError =
+    takenMessage ?? (formik.touched.key ? formik.errors.key : undefined);
 
   useEffect(() => {
     if (id && typeof id === "string") {
@@ -154,38 +196,28 @@ const EventEdit = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [eventsRes, eventTypesRes, eventThemesRes] = await Promise.all([
-          getEvents(),
-          getEventTypes(),
-          getEventThemes(),
-        ]);
-        setAllEvents(eventsRes);
-        setEventTypes(eventTypesRes);
-        setEventThemes(eventThemesRes);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    };
-    fetchData();
+  const loadOptions = useCallback(async () => {
+    setOptionsFailed(false);
+    try {
+      const [types, themes] = await Promise.all([
+        getEventTypes(),
+        getEventThemes(),
+      ]);
+      setEventTypes(types);
+      setEventThemes(themes);
+    } catch (error) {
+      console.error("Error fetching event options:", error);
+      setOptionsFailed(true);
+    }
   }, []);
 
-  const searchResults = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    if (term.length < 2) return [];
-    return allEvents
-      .filter((e) => matchesEventSearch(e, term))
-      .slice(0, 50);
-  }, [allEvents, searchTerm]);
-
-  const showSearchResults = searchTerm.trim().length >= 2;
-
-  const handleSelectEvent = (event: EventV2) => {
-    setSearchTerm("");
-    router.push(`/event-edit/${event.id}`);
-  };
+  useEffect(() => {
+    loadOptions();
+    // Only used to spot repeated keys early: the API still checks them on save.
+    getEvents()
+      .then((events) => setKnownEvents((known) => [...known, ...events]))
+      .catch((error) => console.error("Error fetching events:", error));
+  }, [loadOptions]);
 
   return (
     <React.Fragment>
@@ -208,7 +240,7 @@ const EventEdit = () => {
         >
           <Toast.Header>
             <strong className="me-auto">
-              {toastVariant === "success" ? "Exito" : "Error"}
+              {toastVariant === "success" ? "Éxito" : "Error"}
             </strong>
           </Toast.Header>
           <Toast.Body className="text-white">{toastMessage}</Toast.Body>
@@ -217,99 +249,35 @@ const EventEdit = () => {
 
       <Row>
         <Col sm={12}>
-          <Card className="mb-3">
-            <Card.Header>
-              <h5>Buscar evento</h5>
-            </Card.Header>
-            <Card.Body>
-              <Form.Group>
-                <Form.Label>Buscar evento por festejados, key o token</Form.Label>
-                <Form.Control
-                  type="text"
-                  placeholder="Escribí los nombres de los festejados, la key o el token..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+          <Link href="/event-list" className="btn btn-link px-0 mb-3">
+            <i className="ti ti-arrow-left" aria-hidden="true"></i> Volver al
+            listado
+          </Link>
 
-                {showSearchResults && searchResults.length > 0 && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      zIndex: 1000,
-                      backgroundColor: "white",
-                      border: "1px solid #ccc",
-                      borderRadius: "4px",
-                      maxHeight: "200px",
-                      overflowY: "auto",
-                      width: "100%",
-                      marginTop: "4px",
-                    }}
-                  >
-                    {searchResults.map((event) => (
-                      <div
-                        key={event.id}
-                        onClick={() => handleSelectEvent(event)}
-                        style={{
-                          padding: "8px 12px",
-                          cursor: "pointer",
-                          borderBottom: "1px solid #eee",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#f5f5f5";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "white";
-                        }}
-                      >
-                        <strong>{event.honoreesNames}</strong>
-                        <br />
-                        <small className="text-muted">
-                          {eventTypes.find((et) => et.id === event.eventTypeId)
-                            ?.name || "Sin tipo"}{" "}
-                          - {event.key}
-                        </small>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {showSearchResults && searchResults.length === 0 && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      zIndex: 1000,
-                      backgroundColor: "white",
-                      border: "1px solid #ccc",
-                      borderRadius: "4px",
-                      padding: "12px",
-                      marginTop: "4px",
-                      width: "100%",
-                    }}
-                  >
-                    <small className="text-muted">
-                      No se encontraron eventos con esos festejados, key o token
-                    </small>
-                  </div>
-                )}
-              </Form.Group>
-            </Card.Body>
-          </Card>
+          {optionsFailed && (
+            <Alert variant="danger">
+              <p>No pudimos cargar los tipos y temas de evento.</p>
+              <Button variant="outline-danger" onClick={loadOptions}>
+                Reintentar
+              </Button>
+            </Alert>
+          )}
 
           <Card>
             <Card.Header>
-              <h5>Informacion del evento</h5>
+              <h5>Información del evento</h5>
             </Card.Header>
             <Card.Body>
               <Form onSubmit={formik.handleSubmit}>
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-contract">
                       <Form.Label>Contrato</Form.Label>
                       <Form.Control type="text" value={contractLabel} disabled />
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-type">
                       <Form.Label>Tipo de evento</Form.Label>
                       <Form.Select
                         name="eventType"
@@ -333,7 +301,7 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-theme">
                       <Form.Label>Tema del evento</Form.Label>
                       <Form.Select
                         name="eventThemeId"
@@ -351,7 +319,7 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-photo-count">
                       <Form.Label>Número de fotos</Form.Label>
                       <Form.Select
                         name="photoCount"
@@ -375,24 +343,36 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-key">
                       <Form.Label>Clave del evento</Form.Label>
                       <Form.Control
                         type="text"
-                        placeholder="Ej: 20"
+                        placeholder="Ej: mariana-y-luis"
+                        ref={keyInput}
                         name="key"
                         value={formik.values.key}
                         onChange={formik.handleChange}
                         onBlur={formik.handleBlur("key")}
-                        isInvalid={formik.touched.key && !!formik.errors.key}
+                        isInvalid={!!keyError}
+                        aria-describedby="event-key-error event-key-warning"
                       />
-                      <Form.Control.Feedback type="invalid">
-                        {formik.errors.key}
+                      <Form.Control.Feedback type="invalid" id="event-key-error">
+                        {keyError}
                       </Form.Control.Feedback>
+                      <div id="event-key-warning" role="status">
+                        {keyChanged && (
+                          <Alert variant="warning" className="mt-2 mb-0 py-2">
+                            Si el evento ya está cargado en el iPad, vuelve a
+                            cargarlo con la clave nueva. Mientras tanto, los
+                            invitados verán el código anterior, que ya no
+                            funcionará.
+                          </Alert>
+                        )}
+                      </div>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-honorees">
                       <Form.Label>Nombres de festejados</Form.Label>
                       <Form.Control
                         type="text"
@@ -412,8 +392,8 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
-                      <Form.Label>Frase del album</Form.Label>
+                    <Form.Group className="mb-3" controlId="event-phrase">
+                      <Form.Label>Frase del álbum</Form.Label>
                       <Form.Control
                         type="text"
                         placeholder="Ej: Nuestro para siempre comienza hoy"
@@ -432,7 +412,7 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-delegate">
                       <Form.Label>Nombre del contacto/delegado</Form.Label>
                       <Form.Control
                         type="text"
@@ -452,7 +432,7 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-gallery-status">
                       <Form.Label>Estado de la galería</Form.Label>
                       <Form.Select
                         name="galleryStatus"
@@ -485,7 +465,7 @@ const EventEdit = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group className="mb-3" controlId="event-gallery-visibility">
                       <Form.Label>Visibilidad de la galería</Form.Label>
                       <Form.Text className="text-muted d-block mb-1">
                         Público: para eventos donde los invitados no se
@@ -515,12 +495,21 @@ const EventEdit = () => {
                   </Col>
                 </Row>
 
+                {saveFailed && (
+                  <Alert variant="danger">
+                    No pudimos guardar los cambios. Revisa tu conexión e intenta
+                    de nuevo.
+                  </Alert>
+                )}
+
                 <Button
                   type="submit"
                   variant="primary"
                   className="btn-page w-100 mt-2"
+                  disabled={saving}
+                  aria-busy={saving}
                 >
-                  Actualizar evento
+                  {saving ? "Guardando…" : "Guardar cambios"}
                 </Button>
               </Form>
             </Card.Body>
