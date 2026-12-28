@@ -4,7 +4,12 @@ import { useRouter } from "next/router";
 import BreadcrumbItem from "@common/BreadcrumbItem";
 import { Card, Col, Form, Row, Toast, Button } from "react-bootstrap";
 import { useFormik } from "formik";
-import { Contract, EventThemes, GetEventTypesResponse } from "../interfaces";
+import {
+  Contract,
+  EventGalleryVisibility,
+  EventThemes,
+  GetEventTypesResponse,
+} from "../interfaces";
 import { createEvent } from "../api/services/eventsService";
 import { getContracts } from "../api/services/contractService";
 import { getEventTypes } from "../api/services/eventTypesService";
@@ -21,6 +26,7 @@ interface EventFormValues {
   albumPhrase: string;
   delegateName: string;
   photoCount: string;
+  galleryVisibility: EventGalleryVisibility;
 }
 
 const PHOTO_COUNT_OPTIONS = ["1", "2", "3", "4", "5"];
@@ -79,6 +85,7 @@ const EventAdd = () => {
       albumPhrase: "",
       delegateName: "",
       photoCount: "2",
+      galleryVisibility: "private",
     },
     validationSchema,
     onSubmit: async (values) => {

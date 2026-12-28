@@ -27,6 +27,7 @@ describe("buildCreateEventPayload", () => {
       albumPhrase: "Nuestro para siempre",
       delegateName: "Maria",
       photoCount: "3",
+      galleryVisibility: "private",
     });
 
     expect(payload).toEqual({
@@ -38,6 +39,7 @@ describe("buildCreateEventPayload", () => {
       albumPhrase: "Nuestro para siempre",
       delegateName: "Maria",
       photoCount: 3,
+      galleryVisibility: "private",
     });
   });
 
@@ -51,6 +53,7 @@ describe("buildCreateEventPayload", () => {
       albumPhrase: "",
       delegateName: "",
       photoCount: "",
+      galleryVisibility: "private",
     });
 
     expect(payload).not.toHaveProperty("eventThemeId");
@@ -68,6 +71,7 @@ describe("buildCreateEventPayload", () => {
       albumPhrase: "Nuestro para siempre",
       delegateName: "Maria",
       photoCount: "3",
+      galleryVisibility: "private",
     });
 
     DEPRECATED_KEYS.forEach((deprecatedKey) => {
@@ -75,7 +79,7 @@ describe("buildCreateEventPayload", () => {
     });
   });
 
-  it("does not send the gallery visibility when creating an event", () => {
+  it("sends the chosen gallery visibility", () => {
     const payload = buildCreateEventPayload({
       contractId: "10",
       key: "20",
@@ -85,9 +89,10 @@ describe("buildCreateEventPayload", () => {
       albumPhrase: "",
       delegateName: "",
       photoCount: "",
+      galleryVisibility: "public",
     });
 
-    expect(payload).not.toHaveProperty("galleryVisibility");
+    expect(payload.galleryVisibility).toBe("public");
   });
 });
 
@@ -148,6 +153,23 @@ describe("buildUpdateEventPayload", () => {
     });
 
     expect(payload.galleryVisibility).toBe("private");
+  });
+
+  it("clears the theme and the contact when they are left blank", () => {
+    const payload = buildUpdateEventPayload({
+      key: "20",
+      eventType: "3",
+      eventThemeId: "",
+      honoreesNames: "Ana y Luis",
+      albumPhrase: "",
+      delegateName: "  ",
+      photoCount: "2",
+      galleryStatus: "auto",
+      galleryVisibility: "private",
+    });
+
+    expect(payload.eventThemeId).toBeNull();
+    expect(payload.delegateName).toBeNull();
   });
 
   it("never includes deprecated fields", () => {

@@ -24,6 +24,10 @@ export interface Contract {
   sku: string;
   totalAmount: number;
   token: string;
+  /** Only in the contract list. */
+  bookings?: ContractBooking[];
+  /** Only in the contract list; `null` when the contract has no event yet. */
+  eventToken?: string | null;
 }
 
 /** A product delivered under a contract line, frozen when the contract was created. */

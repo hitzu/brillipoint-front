@@ -1,6 +1,6 @@
 import * as Yup from "yup";
 
-const normalize = (value: string) =>
+export const normalize = (value: string) =>
   value
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

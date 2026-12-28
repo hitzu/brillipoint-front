@@ -14,6 +14,7 @@ export interface CreateEventFormValues {
   albumPhrase: string;
   delegateName: string;
   photoCount: string;
+  galleryVisibility: EventGalleryVisibility;
 }
 
 export interface UpdateEventFormValues {
@@ -39,17 +40,19 @@ export const buildCreateEventPayload = (
   albumPhrase: values.albumPhrase,
   ...(values.delegateName.trim() ? { delegateName: values.delegateName } : {}),
   ...(values.photoCount ? { photoCount: Number(values.photoCount) } : {}),
+  galleryVisibility: values.galleryVisibility,
 });
 
+/** `null` clears the theme or the contact; the API keeps omitted fields. */
 export const buildUpdateEventPayload = (
   values: UpdateEventFormValues,
 ): UpdateEventPayload => ({
   key: values.key,
   eventTypeId: Number(values.eventType),
-  ...(values.eventThemeId ? { eventThemeId: Number(values.eventThemeId) } : {}),
+  eventThemeId: values.eventThemeId ? Number(values.eventThemeId) : null,
   honoreesNames: values.honoreesNames,
   albumPhrase: values.albumPhrase,
-  ...(values.delegateName.trim() ? { delegateName: values.delegateName } : {}),
+  delegateName: values.delegateName.trim() ? values.delegateName : null,
   ...(values.photoCount ? { photoCount: Number(values.photoCount) } : {}),
   galleryStatus: values.galleryStatus,
   galleryVisibility: values.galleryVisibility,

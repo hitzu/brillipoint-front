@@ -59,15 +59,16 @@ export interface CreateEventPayload {
   albumPhrase: string;
   delegateName?: string;
   photoCount?: number;
+  galleryVisibility?: EventGalleryVisibility;
 }
 
 export interface UpdateEventPayload {
   key?: string;
   eventTypeId?: number;
-  eventThemeId?: number;
+  eventThemeId?: number | null;
   honoreesNames?: string;
   albumPhrase?: string;
-  delegateName?: string;
+  delegateName?: string | null;
   photoCount?: number;
   themeOverrides?: ThemeOverrides | null;
   galleryStatus?: EventGalleryStatus;
