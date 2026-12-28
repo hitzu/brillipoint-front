@@ -6,6 +6,7 @@ import {
   Table as ReactTable,
   ColumnFiltersState,
   FilterFn,
+  SortingState,
   useReactTable,
   getCoreRowModel,
   getFilteredRowModel,
@@ -92,6 +93,8 @@ interface TableContainerProps {
   buttonName?: string;
   SearchPlaceholder?: string;
   topRightContent?: React.ReactNode;
+  /** Opens the table sorted; it then always stays sorted by some column. */
+  initialSorting?: SortingState;
 }
 
 const TableContainer = ({
@@ -107,7 +110,8 @@ const TableContainer = ({
   customPageSize,
   isGlobalFilter,
   SearchPlaceholder,
-  topRightContent
+  topRightContent,
+  initialSorting
 }: TableContainerProps) => {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -126,6 +130,8 @@ const TableContainer = ({
     filterFns: {
       fuzzy: fuzzyFilter
     },
+    initialState: initialSorting ? { sorting: initialSorting } : undefined,
+    enableSortingRemoval: !initialSorting,
     state: {
       columnFilters,
       globalFilter
