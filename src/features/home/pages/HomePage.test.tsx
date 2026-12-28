@@ -23,6 +23,7 @@ const mockedLookup = lookupEvent as unknown as ReturnType<typeof vi.fn>;
 const NOT_FOUND_KEY =
   "No encontramos ese código. Revisa que esté igual que en la pantalla del photobooth o en la foto que le tomaste.";
 const FAILED = "No pudimos buscar tus fotos. Revisa tu conexión e intenta de nuevo.";
+const TOO_MANY = "Hiciste muchas búsquedas seguidas. Espera un minuto e intenta de nuevo.";
 const KEY_REQUIRED = "Escribe el código del evento para ver tus fotos.";
 const HELP_HREF = `https://wa.me/5212215775211?text=${encodeURIComponent(
   "Hola, Brillipoint. No encuentro las fotos de mi evento. Nombre del evento: , fecha: ",
@@ -186,6 +187,24 @@ describe("HomePage search", () => {
     expect(container.querySelector(`a[href="${HELP_HREF}"]`)).toBeNull();
     expect(keyField().getAttribute("aria-invalid")).toBe("false");
     expect(keyField().value).toBe("local-event-1");
+  });
+
+  it("asks to wait after too many searches and keeps what was typed", async () => {
+    mockedLookup.mockRejectedValueOnce({ response: { status: 429 } });
+    render(<HomePage />);
+
+    search("boda-ana", "5");
+
+    const message = await screen.findByText(TOO_MANY);
+    expect(message.closest("[role='alert']")).toBeTruthy();
+    expect(screen.queryByText(FAILED)).toBeNull();
+    expect(keyField().getAttribute("aria-invalid")).toBe("false");
+    expect(keyField().value).toBe("boda-ana");
+    expect(sessionField().value).toBe("5");
+    expect(push).not.toHaveBeenCalled();
+    expect(
+      (screen.getByRole("button", { name: "Ver mis fotos" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
   });
 
   it("shows activity while searching and blocks a second submit", async () => {

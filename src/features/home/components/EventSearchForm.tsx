@@ -12,6 +12,7 @@ const MESSAGES = {
     "No encontramos ese código. Revisa que esté igual que en la pantalla del photobooth o en la foto que le tomaste.",
   sessionNotFound:
     "No encontramos esa sesión en este evento. Puedes buscar tu foto en la galería.",
+  tooManySearches: "Hiciste muchas búsquedas seguidas. Espera un minuto e intenta de nuevo.",
   failed: "No pudimos buscar tus fotos. Revisa tu conexión e intenta de nuevo.",
 } as const;
 
@@ -23,8 +24,19 @@ type Problem =
 const galleryPath = (eventToken: string) =>
   appendSourceToPath(`/fiesta/${encodeURIComponent(eventToken)}`, "home_search");
 
-const isNotFound = (error: unknown) =>
-  (error as { response?: { status?: number } } | null)?.response?.status === 404;
+const statusOf = (error: unknown) =>
+  (error as { response?: { status?: number } } | null)?.response?.status;
+
+const problemFor = (error: unknown): Problem => {
+  switch (statusOf(error)) {
+    case 404:
+      return { field: "key", message: MESSAGES.keyNotFound, help: true };
+    case 429:
+      return { field: "form", message: MESSAGES.tooManySearches };
+    default:
+      return { field: "form", message: MESSAGES.failed };
+  }
+};
 
 export const EventSearchForm = () => {
   const router = useRouter();
@@ -83,11 +95,7 @@ export const EventSearchForm = () => {
       }
     } catch (error) {
       navigating = false;
-      setProblem(
-        isNotFound(error)
-          ? { field: "key", message: MESSAGES.keyNotFound, help: true }
-          : { field: "form", message: MESSAGES.failed },
-      );
+      setProblem(problemFor(error));
     } finally {
       if (!navigating) {
         inFlight.current = false;
