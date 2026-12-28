@@ -1,10 +1,12 @@
 .page {
+  --surface: #fff;
   --ink: #1d2630;
   --muted: #5b6b79;
   --line: #dbe0e5;
   --control: #b6c0ca;
   --primary: #0277bd;
   --primary-soft: #e6f4fd;
+  --link: #026aa8;
   --danger: #b3261e;
   --ok: #1b7a43;
   --warn: #7a4f00;
@@ -15,6 +17,20 @@
   line-height: 1.5;
 }
 
+:global([data-pc-theme="dark"]) .page {
+  --surface: #1b232d;
+  --ink: #e6ebf0;
+  --muted: #a9b5c1;
+  --line: #34404c;
+  --control: #6b7a89;
+  --primary-soft: #14364a;
+  --link: #7cc8f3;
+  --danger: #ff9c94;
+  --ok: #7fd6a2;
+  --warn: #ffd58a;
+  --warn-soft: #46360f;
+}
+
 .page :focus-visible {
   outline: 3px solid #7cc8f3;
   outline-offset: 2px;
@@ -22,6 +38,7 @@
 
 .page h3 {
   margin: 0;
+  color: var(--ink);
   font-size: 17px;
 }
 
@@ -55,7 +72,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .card > header {
@@ -99,7 +116,7 @@
   padding: 8px 12px;
   border: 1px solid var(--control);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: inherit;
 }
 
@@ -127,7 +144,7 @@
   padding: 8px 18px;
   border: 1px solid var(--control);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: var(--ink);
   font-weight: 600;
 }
@@ -158,7 +175,7 @@
   padding: 6px 0;
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--link);
   font-size: 13px;
   font-weight: 600;
   text-align: left;
@@ -183,7 +200,7 @@
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: inherit;
   text-align: left;
 }

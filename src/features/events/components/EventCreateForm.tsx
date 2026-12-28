@@ -265,7 +265,7 @@ export const EventCreateForm = ({
               <h3 id="event-party-title">2. La fiesta</h3>
               <p>Lo que verán los invitados.</p>
             </header>
-            <div ref={typesRef}>
+            <div ref={typesRef} className={styles.field}>
               <ChoiceGroup
                 legend="Tipo de evento"
                 name="eventType"
