@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, Table } from "react-bootstrap";
+import { Button } from "react-bootstrap";
 import type { Payment, PaymentMethod } from "../../../../interfaces";
 import { PAYMENT_METHOD_LABELS } from "./types";
 
@@ -50,70 +50,59 @@ export function PaymentsList({
   }
 
   return (
-    <Table responsive hover size="sm" className="mb-0">
-      <thead className="table-light">
-        <tr>
-          <th>Fecha</th>
-          <th>Método</th>
-          <th className="text-end">Monto</th>
-          <th>Referencia / Nota</th>
-          <th className="text-end">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        {payments.map((payment) => (
-          <tr key={payment.id}>
-            <td>{formatDate(payment.receivedAt)}</td>
-            <td>
-              <span
-                className={`badge bg-light-${
-                  METHOD_BADGE_COLOR[payment.method] ?? "secondary"
-                } rounded-pill`}
+    <ul className="list-unstyled mb-0">
+      {payments.map((payment) => (
+        <li key={payment.id} className="border-top py-2">
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <span>{formatDate(payment.receivedAt)}</span>
+            <span
+              className={`badge bg-light-${
+                METHOD_BADGE_COLOR[payment.method] ?? "secondary"
+              } rounded-pill`}
+            >
+              {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}
+            </span>
+            {cancelledSale && (
+              <span className="badge bg-secondary">Pago cancelado</span>
+            )}
+            <strong className="ms-auto">{formatAmount(payment.amount)}</strong>
+          </div>
+          {(payment.reference || payment.note) && (
+            <div className="text-muted text-break">
+              {payment.reference || payment.note}
+            </div>
+          )}
+          <div className="d-flex flex-wrap justify-content-end">
+            {payment.receiptUrl && (
+              <a
+                href={payment.receiptUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm btn-link"
               >
-                {PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}
-              </span>
-            </td>
-            <td className="text-end">
-              {cancelledSale && (
-                <span className="badge bg-secondary me-2">Pago cancelado</span>
-              )}
-              {formatAmount(payment.amount)}
-            </td>
-            <td className="text-muted">
-              {payment.reference || payment.note || "—"}
-            </td>
-            <td className="text-end text-nowrap">
-              {payment.receiptUrl && (
-                <a
-                  href={payment.receiptUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-sm btn-link"
-                >
-                  Ver comprobante
-                </a>
-              )}
-              <Button
-                size="sm"
-                variant="link"
-                disabled={cancelledSale}
-                onClick={() => onEdit(payment)}
-              >
-                Editar
-              </Button>
-              <Button
-                size="sm"
-                variant="link"
-                className="text-danger"
-                disabled={cancelledSale}
-                onClick={() => onDelete(payment)}
-              >
-                Eliminar
-              </Button>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </Table>
+                Ver comprobante
+              </a>
+            )}
+            <Button
+              size="sm"
+              variant="link"
+              disabled={cancelledSale}
+              onClick={() => onEdit(payment)}
+            >
+              Editar
+            </Button>
+            <Button
+              size="sm"
+              variant="link"
+              className="text-danger"
+              disabled={cancelledSale}
+              onClick={() => onDelete(payment)}
+            >
+              Eliminar
+            </Button>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

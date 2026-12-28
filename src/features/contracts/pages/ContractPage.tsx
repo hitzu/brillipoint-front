@@ -59,10 +59,13 @@ export const ContractPage = ({ contractId }: { contractId: number }) => {
 
   return (
     <>
-      <BreadcrumbItem
-        mainTitle="Contratos"
-        subTitle={`${contract.clientName} · ${contract.sku}`}
-      />
+      {/* Quoter folios are one long word, wider than a phone. */}
+      <div className="text-break">
+        <BreadcrumbItem
+          mainTitle="Contratos"
+          subTitle={`${contract.clientName} · ${contract.sku}`}
+        />
+      </div>
       <BackToList />
       {failure && (
         <Alert variant="warning">

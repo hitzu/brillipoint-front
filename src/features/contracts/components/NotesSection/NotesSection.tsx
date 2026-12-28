@@ -75,7 +75,7 @@ export function NotesSection({ contractId }: { contractId: number }) {
             <li key={note.id} className="list-group-item px-0">
               <span
                 className={`badge mb-1 ${
-                  note.kind === "public" ? "bg-light-info" : "bg-light-secondary"
+                  note.kind === "public" ? "bg-light-info" : "bg-secondary"
                 }`}
               >
                 {note.kind === "public" ? "La ve el cliente" : "Solo interna"}
