@@ -102,7 +102,7 @@ export const RuleCategoriesPage = () => {
                     {category.name}
                     {!category.active && " (desactivada)"}
                   </td>
-                  <td className="text-end">
+                  <td className="text-end text-wrap">
                     <Button
                       size="sm"
                       variant="link"
