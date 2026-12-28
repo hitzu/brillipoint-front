@@ -1,1 +1,0 @@
-export { PaymentsModal } from "./PaymentsModal";

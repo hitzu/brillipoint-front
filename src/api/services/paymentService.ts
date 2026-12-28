@@ -23,18 +23,6 @@ export const createPayment = async (
   }
 };
 
-export const getPayments = async (contractId: number): Promise<Payment[]> => {
-  try {
-    const response = await axiosInstanceWithToken.get<Payment[]>(
-      `/contracts/${contractId}/payments`
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching payments:", error);
-    throw error;
-  }
-};
-
 export const updatePayment = async (
   contractId: number,
   paymentId: number,

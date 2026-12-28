@@ -33,6 +33,18 @@ export const getNotes = async (
   }
 };
 
+/** Internal and public notes of a contract, oldest first. Throws when either fails. */
+export const getContractNotes = async (contractId: number): Promise<Note[]> => {
+  const responses = await Promise.all(
+    ["internal", "public"].map((kind) =>
+      axiosInstanceWithToken.get<Note[]>(
+        `/notes/contract/${contractId}?kind=${kind}`
+      )
+    )
+  );
+  return responses.flatMap(({ data }) => data).sort((a, b) => a.id - b.id);
+};
+
 export const getPublicNotes = async (
   targetId: number,
   scope: string

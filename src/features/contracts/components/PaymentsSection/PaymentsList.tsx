@@ -1,11 +1,10 @@
 import React from "react";
-import { Button, Spinner, Table } from "react-bootstrap";
+import { Button, Table } from "react-bootstrap";
 import type { Payment, PaymentMethod } from "../../../../interfaces";
 import { PAYMENT_METHOD_LABELS } from "./types";
 
 interface PaymentsListProps {
   payments: Payment[];
-  loading: boolean;
   cancelledSale?: boolean;
   onEdit: (payment: Payment) => void;
   onDelete: (payment: Payment) => void;
@@ -38,19 +37,10 @@ function formatAmount(value: number): string {
 
 export function PaymentsList({
   payments,
-  loading,
   cancelledSale,
   onEdit,
   onDelete,
 }: PaymentsListProps) {
-  if (loading) {
-    return (
-      <div className="text-center py-4">
-        <Spinner animation="border" size="sm" /> Cargando pagos...
-      </div>
-    );
-  }
-
   if (payments.length === 0) {
     return (
       <p className="text-muted text-center py-4 mb-0">

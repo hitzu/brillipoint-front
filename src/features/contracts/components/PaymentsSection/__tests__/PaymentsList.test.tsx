@@ -17,7 +17,6 @@ describe("PaymentsList", () => {
   it("shows 'Ver comprobante' only for payments with a receipt", () => {
     render(
       <PaymentsList
-        loading={false}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         payments={[
@@ -38,7 +37,7 @@ describe("PaymentsList", () => {
     const onDelete = vi.fn();
     const payment = { ...base, id: 1 };
     render(
-      <PaymentsList loading={false} payments={[payment]} onEdit={onEdit} onDelete={onDelete} />
+      <PaymentsList payments={[payment]} onEdit={onEdit} onDelete={onDelete} />
     );
 
     fireEvent.click(screen.getByText("Editar"));

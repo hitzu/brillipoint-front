@@ -12,13 +12,6 @@ import { SuccessSection } from "../components/SuccessSection";
 import { NoDepositConfirmModal } from "../components/NoDepositConfirmModal";
 import { useCreateContractForm } from "../hooks/useCreateContractForm";
 
-/**
- * NOTE on the post-submit destination: the app has no single-contract detail
- * route yet (no `src/pages/contracts/[sku].tsx` or equivalent), so "Ir a
- * contratos" on the success view navigates to the existing `/contracts` list
- * rather than inventing an undocumented route. Revisit once a detail page
- * exists.
- */
 const CONTRACTS_LIST_ROUTE = "/contracts";
 
 export function CreateContractPage() {

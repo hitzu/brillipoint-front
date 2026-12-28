@@ -20,7 +20,7 @@ export const PAYMENT_METHOD_OPTIONS: PaymentMethodOption[] = (
   Object.entries(PAYMENT_METHOD_LABELS) as [PaymentMethod, string][]
 ).map(([value, label]) => ({ value, label }));
 
-/** What the form emits; the modal decides whether it creates or edits. */
+/** What the form emits; the section decides whether it creates or edits. */
 export type PaymentFormPayload = Required<
   Pick<UpdatePaymentPayload, "amount" | "method" | "receivedAt">
 > &

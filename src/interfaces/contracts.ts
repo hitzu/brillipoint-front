@@ -26,7 +26,7 @@ export interface Contract {
   token: string;
   /** Only in the contract list. */
   bookings?: ContractBooking[];
-  /** Only in the contract list; `null` when the contract has no event yet. */
+  /** Only in the contract list and the internal detail; `null` when the contract has no event yet. */
   eventToken?: string | null;
 }
 
@@ -95,6 +95,7 @@ export type ContractSale = Pick<
 export interface GetContractByIdResponse {
   contract: Contract;
   slots?: Slot[];
+  items?: ContractPackages[];
   packages: ContractPackages[];
   extras: ContractExtra[];
   payments: Payment[];
