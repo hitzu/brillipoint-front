@@ -145,7 +145,7 @@ describe("OperationalRuleFormPage", () => {
   it("shows the current category once the categories load, even when it is inactive", async () => {
     vi.mocked(api.getRuleCategories).mockResolvedValue([
       { ...category, active: false },
-      { id: 2, name: "Retirada", active: false },
+      { id: 2, name: "Retirada", active: false, sortOrder: 2 },
     ]);
     await open(1);
     await screen.findByRole("option", { name: "Seguridad" });

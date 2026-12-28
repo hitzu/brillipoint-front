@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { filterRules, groupByCategory, normalizeText } from "./groupRules";
 import { rule } from "../testData";
 
-const seguridad = { id: 1, name: "Seguridad", active: true };
-const logistica = { id: 2, name: "Logística", active: true };
-const acceso = { id: 3, name: "Acceso", active: false };
+const seguridad = { id: 1, name: "Seguridad", active: true, sortOrder: 2 };
+const logistica = { id: 2, name: "Logística", active: true, sortOrder: 3 };
+const acceso = { id: 3, name: "Acceso", active: false, sortOrder: 1 };
 
 const rules = [
   rule(1, "Trato respetuoso", { category: seguridad }),
@@ -14,11 +14,11 @@ const rules = [
 ];
 
 describe("groupByCategory", () => {
-  it("orders categories by name and rules by title", () => {
+  it("orders categories by their place and rules by title", () => {
     const grouped = groupByCategory(rules);
 
-    expect(grouped.map((section) => section.name)).toEqual(["Acceso", "Logística", "Seguridad"]);
-    expect(grouped[1].rules.map((item) => item.title)).toEqual([
+    expect(grouped.map((section) => section.name)).toEqual(["Acceso", "Seguridad", "Logística"]);
+    expect(grouped[2].rules.map((item) => item.title)).toEqual([
       "Armado temprano",
       "Entrega a adultos",
     ]);

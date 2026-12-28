@@ -52,7 +52,7 @@ describe("RuleGroupFormPage", () => {
   it("groups the rule choices under their category", async () => {
     vi.mocked(api.getOperationalRules).mockResolvedValue([
       adults,
-      { ...space, category: { id: 2, name: "Logística", active: true } },
+      { ...space, category: { id: 2, name: "Logística", active: true, sortOrder: 2 } },
     ]);
     render(<RuleGroupFormPage id={null} />);
 

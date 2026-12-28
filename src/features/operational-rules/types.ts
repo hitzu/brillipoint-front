@@ -2,6 +2,7 @@ export interface RuleCategory {
   id: number;
   name: string;
   active: boolean;
+  sortOrder: number;
 }
 
 export type RuleModality = "global" | "specific";

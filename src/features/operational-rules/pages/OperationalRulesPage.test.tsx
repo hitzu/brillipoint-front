@@ -71,7 +71,7 @@ describe("OperationalRulesPage", () => {
   });
 
   describe("sections by category", () => {
-    const logistica = { id: 2, name: "Logística", active: true };
+    const logistica = { id: 2, name: "Logística", active: true, sortOrder: 2 };
     const armado = rule(10, "Armado temprano", { category: logistica });
     const carga = rule(11, "Zona de carga", { category: logistica });
 
@@ -81,11 +81,11 @@ describe("OperationalRulesPage", () => {
       vi.mocked(api.getOperationalRules).mockResolvedValue([carga, adults, armado]);
     });
 
-    it("groups rules under their category, ordered by name and title", async () => {
+    it("groups rules under their category, ordered by category place and title", async () => {
       render(<OperationalRulesPage />);
       await screen.findByText(adults.title);
 
-      expect(sections()).toEqual(["Logística", "Seguridad"]);
+      expect(sections()).toEqual(["Seguridad", "Logística"]);
       const titles = within(screen.getByRole("region", { name: "Logística" }))
         .getAllByRole("row")
         .map((tr) => tr.querySelector(".fw-semibold")?.textContent);
@@ -115,7 +115,7 @@ describe("OperationalRulesPage", () => {
       expect(screen.getByText(/Ninguna regla coincide/)).toBeTruthy();
       click("Limpiar filtros");
 
-      expect(sections()).toEqual(["Logística", "Seguridad"]);
+      expect(sections()).toEqual(["Seguridad", "Logística"]);
       expect((screen.getByLabelText("Buscar por título") as HTMLInputElement).value).toBe("");
     });
 

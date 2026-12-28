@@ -21,6 +21,9 @@ export const updateRuleCategory = async (
 ): Promise<RuleCategory> =>
   (await axiosInstanceWithToken.patch(`${BASE}/categories/${id}`, data)).data;
 
+export const setRuleCategoryOrder = async (categoryIds: number[]): Promise<RuleCategory[]> =>
+  (await axiosInstanceWithToken.put(`${BASE}/categories/order`, { categoryIds })).data;
+
 export const getOperationalRules = async (): Promise<OperationalRule[]> =>
   (await axiosInstanceWithToken.get(`${BASE}/rules`)).data;
 

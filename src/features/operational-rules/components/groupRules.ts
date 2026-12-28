@@ -2,13 +2,14 @@ export const NO_CATEGORY = "Sin categoría";
 
 interface Categorized {
   title: string;
-  category?: { id: number; name: string } | null;
+  category?: { id: number; name: string; sortOrder: number } | null;
 }
 
 export interface RuleSection<T> {
   key: string;
   categoryId: number | null;
   name: string;
+  sortOrder: number;
   rules: T[];
 }
 
@@ -43,6 +44,7 @@ export const groupByCategory = <T extends Categorized>(rules: T[]): RuleSection<
       key,
       categoryId: rule.category?.id ?? null,
       name: rule.category?.name ?? NO_CATEGORY,
+      sortOrder: rule.category?.sortOrder ?? Infinity,
       rules: [],
     };
     section.rules.push(rule);
@@ -53,7 +55,9 @@ export const groupByCategory = <T extends Categorized>(rules: T[]): RuleSection<
       ...section,
       rules: [...section.rules].sort((a, b) => collator.compare(a.title, b.title)),
     }))
-    .sort((a, b) =>
-      a.categoryId === null ? 1 : b.categoryId === null ? -1 : collator.compare(a.name, b.name)
-    );
+    .sort((a, b) => {
+      if (a.categoryId === null) return 1;
+      if (b.categoryId === null) return -1;
+      return a.sortOrder - b.sortOrder || a.categoryId - b.categoryId;
+    });
 };

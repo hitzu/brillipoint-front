@@ -1,6 +1,6 @@
 import type { OperationalRule, RuleCategory, RuleGroup } from "./types";
 
-export const category: RuleCategory = { id: 1, name: "Seguridad", active: true };
+export const category: RuleCategory = { id: 1, name: "Seguridad", active: true, sortOrder: 1 };
 
 export const rule = (id: number, title: string, extra: Partial<OperationalRule> = {}): OperationalRule => ({
   id,
