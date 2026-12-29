@@ -38,6 +38,7 @@ import { CatalogPicker } from "./CatalogPicker";
 import { ConfirmModal } from "./ConfirmModal";
 import { ConfirmSale } from "./ConfirmSale";
 import { PromotionsPanel } from "./PromotionsPanel";
+import { QuoteFollowUps } from "./QuoteFollowUps";
 import { QuoteLineCard } from "./QuoteLineCard";
 import { QuoteSave } from "./QuoteSave";
 import { QuoteStatusCard } from "./QuoteStatusCard";
@@ -348,6 +349,7 @@ export const QuoteBuilder = ({
         </Alert>
       )}
       {current && <QuoteStatusCard quote={current} onChange={setCurrent} />}
+      {current && <QuoteFollowUps quote={current} onChange={setCurrent} />}
       {/* A converted quote is a record of what was sold. */}
       <fieldset
         ref={topRef}

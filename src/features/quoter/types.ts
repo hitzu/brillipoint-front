@@ -127,6 +127,29 @@ export interface SavedQuoteItem {
   components: QuoteComponent[];
 }
 
+export type LeadSource =
+  | "facebook"
+  | "instagram"
+  | "bodas_com"
+  | "referral"
+  | "past_event"
+  | "expo"
+  | "other";
+
+export type FollowUpReason =
+  "price" | "other_service" | "date" | "comparing" | "no_answer" | "other";
+
+export interface FollowUpInput {
+  reason: FollowUpReason;
+  comment: string | null;
+}
+
+export interface QuoteFollowUp extends FollowUpInput {
+  id: number;
+  createdAt: string;
+  author: string;
+}
+
 export interface QuoteSummaryData {
   contractId: number | null;
   id: number;
@@ -143,9 +166,14 @@ export interface QuoteSummaryData {
   status: "active" | "cancelled";
   expired: boolean;
   total: number;
+  /** Null when the quote was made before it was asked. */
+  leadSource: LeadSource | null;
+  lastFollowUp: QuoteFollowUp | null;
 }
 
 export interface SavedQuote extends QuoteSummaryData {
+  /** Newest first. */
+  followUps: QuoteFollowUp[];
   discounts: QuoteDiscount[];
   discountAmounts: number[];
   initial: number;
@@ -167,6 +195,8 @@ export interface QuoteItemInput {
 
 export interface QuoteInput {
   brandId: number;
+  /** Required to create. Omitted in an edit, the stored one stays. */
+  leadSource?: LeadSource;
   customerName: string;
   customerPhone: string | null;
   customerEmail: string | null;

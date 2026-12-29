@@ -7,6 +7,14 @@ export const formatDay = (day: string) =>
     year: "numeric",
   });
 
+/** Day and time of something that happened, as read in Mexico City. */
+export const formatMoment = (moment: string) =>
+  new Date(moment).toLocaleString("es-MX", {
+    timeZone: "America/Mexico_City",
+    dateStyle: "long",
+    timeStyle: "short",
+  });
+
 /** Last day of a quote that lasts these days, as the server counts them. */
 export const expiryDay = (days: number) => {
   const today = new Intl.DateTimeFormat("en-CA", {

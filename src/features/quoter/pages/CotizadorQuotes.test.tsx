@@ -11,7 +11,12 @@ import * as brands from "../../../api/services/brandService";
 import * as catalog from "../../../api/services/catalogService";
 import * as users from "../../../api/services/usersService";
 import * as quoter from "../../../api/services/quoterService";
-import type { CalculatePayload, QuoteResult, SavedQuote } from "../types";
+import type {
+  CalculatePayload,
+  QuoteFollowUp,
+  QuoteResult,
+  SavedQuote,
+} from "../types";
 import { CotizadorPage } from "./CotizadorPage";
 import { QuotesPage } from "./QuotesPage";
 
@@ -92,6 +97,9 @@ const saved = (patch: Partial<SavedQuote> = {}): SavedQuote => ({
   status: "active",
   expired: false,
   total: 1700,
+  leadSource: null,
+  lastFollowUp: null,
+  followUps: [],
   discounts: [],
   discountAmounts: [],
   initial: 1700,
@@ -131,6 +139,16 @@ const calculated = () =>
     expect(screen.getByTestId("quote-total").textContent).toBe("$250.00")
   );
 
+const SOURCE = "¿De dónde llegó?";
+const followUp = (patch: Partial<QuoteFollowUp> = {}): QuoteFollowUp => ({
+  id: 1,
+  reason: "price",
+  comment: null,
+  createdAt: "2026-12-26T18:30:00.000Z",
+  author: "Laura Ruiz",
+  ...patch,
+});
+
 const onCreated = vi.fn();
 const writeText = vi.fn();
 
@@ -161,7 +179,7 @@ describe("saving a new quote", () => {
     addItem("Álbum");
   };
 
-  it("needs only a chosen brand and the customer name", async () => {
+  it("needs only a brand, the customer name and the source", async () => {
     vi.mocked(quoter.createQuote).mockResolvedValue(saved({ id: 9 }));
     await open();
     const brand = screen.getByLabelText("Marca") as HTMLSelectElement;
@@ -171,11 +189,13 @@ describe("saving a new quote", () => {
       expect(screen.getByTestId("quote-total").textContent).toBe("$250.00")
     );
     type("Marca", "2");
+    type(SOURCE, "instagram");
     click("Guardar cotización");
 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(9));
     expect(quoter.createQuote).toHaveBeenCalledWith({
       brandId: 2,
+      leadSource: "instagram",
       customerName: "Ana",
       customerPhone: null,
       customerEmail: null,
@@ -197,9 +217,39 @@ describe("saving a new quote", () => {
     });
   });
 
+  it("does not save without the source and takes the seller to it", async () => {
+    await open();
+    await calculated();
+    type("Marca", "1");
+    type("Nombre del cliente", "Ana");
+    click("Guardar cotización");
+
+    screen.getByText("Elige de dónde llegó el cliente.");
+    expect(document.activeElement).toBe(screen.getByLabelText(SOURCE));
+    expect(quoter.createQuote).not.toHaveBeenCalled();
+  });
+
+  it("offers every source", async () => {
+    await open();
+    const options = within(screen.getByLabelText(SOURCE)).getAllByRole(
+      "option"
+    );
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Elige el origen",
+      "Facebook",
+      "Instagram",
+      "Bodas.com",
+      "Recomendación",
+      "Evento pasado",
+      "Expo",
+      "Otro",
+    ]);
+  });
+
   it("asks for a date and both times when there is a schedule", async () => {
     await open();
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     type("Hora de inicio", "16:00");
 
@@ -222,9 +272,11 @@ describe("saving a new quote", () => {
 
     const brand = screen.getByLabelText("Marca");
     const name = screen.getByLabelText("Nombre del cliente");
+    const source = screen.getByLabelText(SOURCE);
     for (const [field, text] of [
       [brand, "Elige la marca."],
       [name, "Escribe el nombre del cliente."],
+      [source, "Elige de dónde llegó el cliente."],
     ] as const) {
       expect(field.getAttribute("aria-invalid")).toBe("true");
       expect(screen.getByText(text).id).toBe(
@@ -242,6 +294,7 @@ describe("saving a new quote", () => {
     render(<CotizadorPage onCreated={onCreated} />);
     await screen.findByRole("option", { name: "Lusso" });
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     click("Guardar cotización");
 
@@ -262,6 +315,7 @@ describe("saving a new quote", () => {
     await open();
     await calculated();
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     click("Guardar cotización");
 
@@ -273,6 +327,7 @@ describe("saving a new quote", () => {
     await open();
     await calculated();
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     type("Días de vigencia", "366");
     click("Guardar cotización");
@@ -296,6 +351,7 @@ describe("saving a new quote", () => {
     vi.mocked(quoter.createQuote).mockRejectedValue(new Error("boom"));
     await open();
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     await calculated();
     click("Guardar cotización");
@@ -311,6 +367,7 @@ describe("contact data when saving", () => {
     await screen.findByRole("option", { name: "Lusso" });
     addItem("Álbum");
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     await calculated();
   };
@@ -443,6 +500,7 @@ describe("the customer link", () => {
     await screen.findByRole("option", { name: "Lusso" });
     addItem("Álbum");
     type("Marca", "1");
+    type(SOURCE, "facebook");
     type("Nombre del cliente", "Ana");
     await calculated();
     click("Guardar cotización");
@@ -559,21 +617,177 @@ describe("a saved quote", () => {
     vi.mocked(Date.now).mockRestore();
   });
 
-  it("cancels after confirming and reactivates", async () => {
+  it("cancels with a reason after confirming and reactivates", async () => {
     vi.mocked(quoter.cancelQuote).mockResolvedValue(
-      saved({ status: "cancelled" })
+      saved({
+        status: "cancelled",
+        followUps: [followUp({ reason: "other_service" })],
+      })
     );
     vi.mocked(quoter.reactivateQuote).mockResolvedValue(saved());
     await open();
     const card = region("Vigencia y enlace");
     click("Cancelar cotización", card);
-    expect(quoter.cancelQuote).not.toHaveBeenCalled();
+    type("Motivo de la cancelación", "other_service");
+    fireEvent.change(
+      within(screen.getByRole("dialog")).getByLabelText(
+        "Comentario (opcional)"
+      ),
+      { target: { value: "  Quiere cabina 360  " } }
+    );
     click("Sí, cancelar");
 
     await within(card).findByText("Cancelada");
+    expect(quoter.cancelQuote).toHaveBeenCalledWith(9, {
+      reason: "other_service",
+      comment: "Quiere cabina 360",
+    });
+    within(region("Seguimiento")).getByRole("listitem");
     click("Reactivar", card);
     await within(card).findByText("Vigente");
     expect(quoter.reactivateQuote).toHaveBeenCalledWith(9, 5);
+  });
+
+  it("does not cancel without a reason", async () => {
+    await open();
+    click("Cancelar cotización", region("Vigencia y enlace"));
+    click("Sí, cancelar");
+
+    const reason = screen.getByLabelText("Motivo de la cancelación");
+    expect(screen.getByText("Elige el motivo.").id).toBe(
+      reason.getAttribute("aria-describedby")
+    );
+    expect(document.activeElement).toBe(reason);
+    expect(quoter.cancelQuote).not.toHaveBeenCalled();
+  });
+
+  it("keeps the reason and comment when cancelling fails", async () => {
+    vi.mocked(quoter.cancelQuote).mockRejectedValue(new Error("boom"));
+    await open();
+    const card = region("Vigencia y enlace");
+    click("Cancelar cotización", card);
+    type("Motivo de la cancelación", "date");
+    click("Sí, cancelar");
+    await within(card).findByText("No se pudo actualizar la cotización.");
+
+    click("Cancelar cotización", card);
+    expect(
+      (screen.getByLabelText("Motivo de la cancelación") as HTMLSelectElement)
+        .value
+    ).toBe("date");
+  });
+
+  it("corrects the source", async () => {
+    vi.mocked(quoter.updateQuote).mockResolvedValue(saved());
+    await open(saved({ leadSource: "facebook" }));
+    const source = screen.getByLabelText(SOURCE) as HTMLSelectElement;
+    expect(source.value).toBe("facebook");
+    type(SOURCE, "referral");
+    await waitFor(() => {
+      fireEvent.click(saveButton("Guardar cambios"));
+      expect(quoter.updateQuote).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(quoter.updateQuote).mock.calls[0][1]).toMatchObject({
+      leadSource: "referral",
+    });
+  });
+
+  it("saves an older quote without asking for its source", async () => {
+    vi.mocked(quoter.updateQuote).mockResolvedValue(saved());
+    await open();
+    within(screen.getByLabelText(SOURCE)).getByText("Sin registrar");
+    await waitFor(() => {
+      fireEvent.click(saveButton("Guardar cambios"));
+      expect(quoter.updateQuote).toHaveBeenCalledTimes(1);
+    });
+    expect(vi.mocked(quoter.updateQuote).mock.calls[0][1]).not.toHaveProperty(
+      "leadSource"
+    );
+  });
+});
+
+describe("the follow-up of a quote", () => {
+  const open = async (quote = saved()) => {
+    vi.mocked(quoter.getQuote).mockResolvedValue(quote);
+    render(<CotizadorPage quoteId={quote.id} />);
+    return screen.findByRole("region", { name: "Seguimiento" });
+  };
+  const REASON = "¿Qué contestó el cliente?";
+
+  it("keeps the first answer when a second one is recorded", async () => {
+    const first = followUp();
+    vi.mocked(quoter.addQuoteFollowUp).mockResolvedValue(
+      saved({
+        followUps: [
+          followUp({
+            id: 2,
+            reason: "no_answer",
+            comment: "Le marqué dos veces",
+            createdAt: "2026-12-28T18:30:00.000Z",
+            author: "Beto Díaz",
+          }),
+          first,
+        ],
+      })
+    );
+    const card = await open(saved({ followUps: [first] }));
+    type(REASON, "no_answer");
+    type("Comentario (opcional)", "Le marqué dos veces");
+    click("Registrar seguimiento", card);
+
+    await within(card).findByText("Seguimiento registrado.");
+    expect(quoter.addQuoteFollowUp).toHaveBeenCalledWith(9, {
+      reason: "no_answer",
+      comment: "Le marqué dos veces",
+    });
+    const [second, previous] = within(card)
+      .getAllByRole("listitem")
+      .map((entry) => entry.textContent);
+    expect(second).toContain("No contesta");
+    expect(second).toContain("Le marqué dos veces");
+    expect(second).toContain("28 de diciembre de 2026");
+    expect(second).toContain("Beto Díaz");
+    expect(previous).toContain("Precio");
+    expect(previous).toContain("26 de diciembre de 2026");
+    expect(previous).toContain("Laura Ruiz");
+    expect((screen.getByLabelText(REASON) as HTMLSelectElement).value).toBe("");
+  });
+
+  it("asks for the reason", async () => {
+    const card = await open();
+    click("Registrar seguimiento", card);
+
+    within(card).getByText("Elige el motivo.");
+    expect(document.activeElement).toBe(screen.getByLabelText(REASON));
+    expect(quoter.addQuoteFollowUp).not.toHaveBeenCalled();
+  });
+
+  it("keeps what was written when it could not be recorded", async () => {
+    vi.mocked(quoter.addQuoteFollowUp).mockRejectedValue(new Error("boom"));
+    const card = await open();
+    type(REASON, "price");
+    type("Comentario (opcional)", "Pide descuento");
+    click("Registrar seguimiento", card);
+
+    await within(card).findByText("No se pudo registrar el seguimiento.");
+    expect(
+      (screen.getByLabelText("Comentario (opcional)") as HTMLTextAreaElement)
+        .value
+    ).toBe("Pide descuento");
+  });
+
+  it.each([
+    ["expired", saved({ expired: true })],
+    ["cancelled", saved({ status: "cancelled" })],
+  ])("can be recorded on a quote that is %s", async (_, quote) => {
+    const card = await open(quote);
+    within(card).getByRole("button", { name: "Registrar seguimiento" });
+  });
+
+  it("only shows the history once the quote is a contract", async () => {
+    const card = await open(saved({ contractId: 44, followUps: [followUp()] }));
+    within(card).getByRole("listitem");
+    expect(within(card).queryByRole("button")).toBeNull();
   });
 });
 
@@ -596,6 +810,29 @@ describe("QuotesPage", () => {
     type("Buscar por nombre del cliente", "beto");
     await screen.findByText("No hay cotizaciones.");
     expect(quoter.getQuotes).toHaveBeenLastCalledWith("beto");
+  });
+});
+
+describe("QuotesPage source and follow-up", () => {
+  const row = async (quote: SavedQuote) => {
+    vi.mocked(quoter.getQuotes).mockResolvedValue([quote]);
+    render(<QuotesPage />);
+    return (await screen.findByText("Ana")).closest("tr") as HTMLElement;
+  };
+
+  it("shows the source and the last follow-up", async () => {
+    const found = await row(
+      saved({ leadSource: "bodas_com", lastFollowUp: followUp() })
+    );
+    within(found).getByText("Bodas.com");
+    within(found).getByText("Precio");
+    within(found).getByText(/26 de diciembre de 2026/);
+  });
+
+  it("says when an older quote has neither", async () => {
+    const found = await row(saved());
+    within(found).getByText("Sin registrar");
+    within(found).getByText("Sin seguimiento");
   });
 });
 

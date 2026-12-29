@@ -14,8 +14,15 @@ import {
 } from "../quoteStatus";
 import type { SavedQuote } from "../types";
 import { ConfirmModal } from "./ConfirmModal";
+import {
+  EMPTY_FOLLOW_UP,
+  FollowUpFields,
+  readFollowUp,
+} from "./FollowUpFields";
 import { QuoteLink } from "./QuoteLink";
 import { DEFAULT_DAYS, INVALID_DAYS, isValidDays } from "./QuoteSave";
+
+const CANCEL_ID = "cancel-quote";
 
 interface Props {
   quote: SavedQuote;
@@ -25,6 +32,9 @@ interface Props {
 export const QuoteStatusCard = ({ quote, onChange }: Props) => {
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [confirming, setConfirming] = useState(false);
+  // Kept when cancelling fails, so nothing has to be written again.
+  const [cancellation, setCancellation] = useState(EMPTY_FOLLOW_UP);
+  const [triedCancel, setTriedCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const cancelled = quote.status === "cancelled";
@@ -44,6 +54,17 @@ export const QuoteStatusCard = ({ quote, onChange }: Props) => {
     } finally {
       setBusy(false);
     }
+  };
+
+  const cancel = () => {
+    const followUp = readFollowUp(cancellation, CANCEL_ID);
+    setTriedCancel(!followUp);
+    if (!followUp) return;
+    run(async () => {
+      const result = await cancelQuote(quote.id, followUp);
+      setCancellation(EMPTY_FOLLOW_UP);
+      return result;
+    });
   };
 
   return (
@@ -102,7 +123,10 @@ export const QuoteStatusCard = ({ quote, onChange }: Props) => {
                 className="ms-auto"
                 variant="outline-danger"
                 disabled={busy}
-                onClick={() => setConfirming(true)}
+                onClick={() => {
+                  setTriedCancel(false);
+                  setConfirming(true);
+                }}
               >
                 Cancelar cotización
               </Button>
@@ -120,9 +144,17 @@ export const QuoteStatusCard = ({ quote, onChange }: Props) => {
           title="Cancelar cotización"
           message="El enlace dejará de mostrar precios. Podrás reactivarla."
           confirmLabel="Sí, cancelar"
-          onConfirm={() => run(() => cancelQuote(quote.id))}
+          onConfirm={cancel}
           onCancel={() => setConfirming(false)}
-        />
+        >
+          <FollowUpFields
+            id={CANCEL_ID}
+            label="Motivo de la cancelación"
+            draft={cancellation}
+            tried={triedCancel}
+            onChange={setCancellation}
+          />
+        </ConfirmModal>
       )}
     </Card>
   );

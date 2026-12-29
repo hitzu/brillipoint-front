@@ -16,8 +16,9 @@ import {
   limitPhoneInput,
   sanitizePhoneInput,
 } from "../../expo-bebe/utils/contactValidation";
+import { LEAD_SOURCE_LABELS, NO_LEAD_SOURCE } from "../leadTracking";
 import { expiryDay, formatDay } from "../quoteStatus";
-import type { SavedQuote } from "../types";
+import type { LeadSource, SavedQuote } from "../types";
 import { QuoteLink } from "./QuoteLink";
 
 interface Props {
@@ -48,6 +49,7 @@ export const QuoteSave = ({
     customerName: quote?.customerName ?? "",
     customerPhone: quote?.customerPhone ?? "",
     customerEmail: quote?.customerEmail ?? "",
+    leadSource: (quote?.leadSource ?? "") as LeadSource | "",
     eventDate: quote?.eventDate ?? "",
     startTime: quote?.startTime ?? "",
     endTime: quote?.endTime ?? "",
@@ -87,6 +89,8 @@ export const QuoteSave = ({
     customerEmail: isValidEmailFormat(client.customerEmail)
       ? ""
       : "Escribe un correo válido, por ejemplo nombre@correo.com.",
+    leadSource:
+      quote || client.leadSource ? "" : "Elige de dónde llegó el cliente.",
   };
   const shown = (key: keyof typeof client) =>
     tried && key in errors ? errors[key as keyof typeof errors] : "";
@@ -126,9 +130,17 @@ export const QuoteSave = ({
         discounts: discounts.map(toQuoteDiscount),
         items: toQuoteItems(lines),
       };
+      const { leadSource } = client;
       const result = quote
-        ? await updateQuote(quote.id, payload)
-        : await createQuote({ ...payload, days: Number(days) });
+        ? await updateQuote(quote.id, {
+            ...payload,
+            ...(leadSource && { leadSource }),
+          })
+        : await createQuote({
+            ...payload,
+            leadSource: leadSource as LeadSource,
+            days: Number(days),
+          });
       if (!quote) setCreated(result);
       onSaved(result);
       setOutcome("saved");
@@ -178,38 +190,57 @@ export const QuoteSave = ({
     );
   };
 
+  const select = (
+    key: "brandId" | "leadSource",
+    label: string,
+    empty: string | null,
+    options: [value: string, text: string][]
+  ) => {
+    const error = shown(key);
+    const errorId = `quote-${key}-error`;
+    return (
+      <Form.Group controlId={`quote-${key}`}>
+        <Form.Label>{label}</Form.Label>
+        <Form.Select
+          value={client[key]}
+          isInvalid={!!error}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          onChange={(event) =>
+            setClient({ ...client, [key]: event.target.value })
+          }
+        >
+          {empty && <option value="">{empty}</option>}
+          {options.map(([value, text]) => (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          ))}
+        </Form.Select>
+        {error && (
+          <Form.Text id={errorId} className="text-danger">
+            {error}
+          </Form.Text>
+        )}
+      </Form.Group>
+    );
+  };
+
+  // A stored source can be corrected but not taken away.
+  const noSource = quote ? NO_LEAD_SOURCE : "Elige el origen";
+
   return (
     <Card role="region" aria-label="Datos de la cotización" className="mt-3">
       <Card.Body>
         <h5>Datos de la cotización</h5>
         <Row className="g-2 mb-3">
           <Col sm={6}>
-            <Form.Group controlId="quote-brandId">
-              <Form.Label>Marca</Form.Label>
-              <Form.Select
-                value={client.brandId}
-                isInvalid={!!shown("brandId")}
-                aria-invalid={shown("brandId") ? true : undefined}
-                aria-describedby={
-                  shown("brandId") ? "quote-brandId-error" : undefined
-                }
-                onChange={(event) =>
-                  setClient({ ...client, brandId: event.target.value })
-                }
-              >
-                <option value="">Elige la marca</option>
-                {brands.map((brand) => (
-                  <option key={brand.id} value={brand.id}>
-                    {brand.name}
-                  </option>
-                ))}
-              </Form.Select>
-              {shown("brandId") && (
-                <Form.Text id="quote-brandId-error" className="text-danger">
-                  {shown("brandId")}
-                </Form.Text>
-              )}
-            </Form.Group>
+            {select(
+              "brandId",
+              "Marca",
+              "Elige la marca",
+              brands.map(({ id, name: brand }) => [String(id), brand])
+            )}
             {brandsFailed && (
               <div className="small text-danger" role="alert">
                 No pudimos cargar las marcas.{" "}
@@ -222,6 +253,14 @@ export const QuoteSave = ({
           {field("customerName", "Nombre del cliente")}
           {field("customerPhone", "Teléfono (opcional)", "tel")}
           {field("customerEmail", "Correo (opcional)", "email")}
+          <Col xs={12}>
+            {select(
+              "leadSource",
+              "¿De dónde llegó?",
+              quote?.leadSource ? null : noSource,
+              Object.entries(LEAD_SOURCE_LABELS)
+            )}
+          </Col>
           {field("eventDate", "Fecha del evento (opcional)", "date", 4)}
           {field("startTime", "Hora de inicio", "time", 4)}
           {field("endTime", "Hora de fin", "time", 4)}

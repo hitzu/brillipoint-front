@@ -1,8 +1,11 @@
+import type { ReactNode } from "react";
 import { Button, Modal } from "react-bootstrap";
 
 interface Props {
   title: string;
   message: string;
+  /** What the person must fill in before confirming. */
+  children?: ReactNode;
   confirmLabel: string;
   alternative?: { label: string; onClick: () => void };
   /** Closing the dialog is then the only way out without choosing. */
@@ -14,6 +17,7 @@ interface Props {
 export const ConfirmModal = ({
   title,
   message,
+  children,
   confirmLabel,
   alternative,
   noCancel,
@@ -24,7 +28,10 @@ export const ConfirmModal = ({
     <Modal.Header closeButton>
       <Modal.Title as="h5">{title}</Modal.Title>
     </Modal.Header>
-    <Modal.Body>{message}</Modal.Body>
+    <Modal.Body>
+      {message}
+      {children && <div className="mt-3">{children}</div>}
+    </Modal.Body>
     <Modal.Footer>
       {!noCancel && (
         <Button variant="light" onClick={onCancel}>

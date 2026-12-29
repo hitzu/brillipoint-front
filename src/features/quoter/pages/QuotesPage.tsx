@@ -14,7 +14,13 @@ import {
 import { getQuotes } from "../../../api/services/quoterService";
 import { formatPrice } from "../../catalog/utils";
 import {
+  FOLLOW_UP_REASON_LABELS,
+  LEAD_SOURCE_LABELS,
+  NO_LEAD_SOURCE,
+} from "../leadTracking";
+import {
   formatDay,
+  formatMoment,
   isExpired,
   publicQuotePath,
   quoteStatus,
@@ -118,6 +124,8 @@ export const QuotesPage = () => {
                   <th>Total</th>
                   <th>Válida hasta</th>
                   <th>Estado</th>
+                  <th>Origen</th>
+                  <th>Último seguimiento</th>
                   <th />
                 </tr>
               </thead>
@@ -143,6 +151,29 @@ export const QuotesPage = () => {
                       <td>{formatDay(quote.validUntil)}</td>
                       <td>
                         <Badge bg={variant}>{label}</Badge>
+                      </td>
+                      <td>
+                        {quote.leadSource
+                          ? LEAD_SOURCE_LABELS[quote.leadSource]
+                          : NO_LEAD_SOURCE}
+                      </td>
+                      <td>
+                        {quote.lastFollowUp ? (
+                          <>
+                            <div>
+                              {
+                                FOLLOW_UP_REASON_LABELS[
+                                  quote.lastFollowUp.reason
+                                ]
+                              }
+                            </div>
+                            <div className="small text-muted">
+                              {formatMoment(quote.lastFollowUp.createdAt)}
+                            </div>
+                          </>
+                        ) : (
+                          "Sin seguimiento"
+                        )}
                       </td>
                       <td className="text-nowrap">
                         <Link href={`/cotizador/${quote.id}`}>Editar</Link>

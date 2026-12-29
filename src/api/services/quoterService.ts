@@ -4,6 +4,8 @@ import {
 } from "../config/axiosConfig";
 import type {
   CalculatePayload,
+  FollowUpInput,
+  LeadSource,
   PromotionInput,
   PublicQuote,
   QuoteInput,
@@ -74,7 +76,9 @@ export const getQuotePromotions = async (): Promise<QuoterPromotion[]> => {
   return data;
 };
 
-export const getQuotePromotion = async (id: number): Promise<QuoterPromotion> => {
+export const getQuotePromotion = async (
+  id: number
+): Promise<QuoterPromotion> => {
   const { data } = await axiosInstanceWithToken.get(`/quoter/promotions/${id}`);
   return data;
 };
@@ -115,7 +119,7 @@ export const getQuote = async (id: number): Promise<SavedQuote> => {
 };
 
 export const createQuote = async (
-  payload: QuoteInput & { days: number }
+  payload: QuoteInput & { leadSource: LeadSource; days: number }
 ): Promise<SavedQuote> => {
   const { data } = await axiosInstanceWithToken.post("/quoter/quotes", payload);
   return data;
@@ -154,9 +158,24 @@ export const reactivateQuote = async (
   return data;
 };
 
-export const cancelQuote = async (id: number): Promise<SavedQuote> => {
+export const cancelQuote = async (
+  id: number,
+  followUp: FollowUpInput
+): Promise<SavedQuote> => {
   const { data } = await axiosInstanceWithToken.post(
-    `/quoter/quotes/${id}/cancel`
+    `/quoter/quotes/${id}/cancel`,
+    followUp
+  );
+  return data;
+};
+
+export const addQuoteFollowUp = async (
+  id: number,
+  followUp: FollowUpInput
+): Promise<SavedQuote> => {
+  const { data } = await axiosInstanceWithToken.post(
+    `/quoter/quotes/${id}/follow-ups`,
+    followUp
   );
   return data;
 };
