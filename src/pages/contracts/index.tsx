@@ -19,6 +19,10 @@ const columns = [
     header: "sku",
     accessorKey: "sku",
     enableColumnFilter: false,
+    // Quoter folios are one long word that would push the action out of view.
+    cell: (cellProps: any) => (
+      <div className="text-break text-wrap">{cellProps.getValue()}</div>
+    ),
   },
   {
     header: "Nombre del cliente",
@@ -68,23 +72,6 @@ const columns = [
         return <span className="badge bg-light-info">Cotizado</span>;
       }
       return <span className="badge bg-light-success">Incluido</span>;
-    },
-  },
-  {
-    header: "token",
-    enableColumnFilter: false,
-    accessorKey: "token",
-    cell: (cellProps: any) => {
-      return (
-        <div>
-          <Link
-            href={`/reserva/${cellProps.row.original.token}`}
-            target="_blank"
-          >
-            {cellProps.row.original.token}
-          </Link>
-        </div>
-      );
     },
   },
   {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Alert, Button, Col, Row, Spinner } from "react-bootstrap";
 import BreadcrumbItem from "@common/BreadcrumbItem";
 import { toYMD } from "../../booking-agenda/utils/businessDate";
+import { ContractFolio } from "../components/ContractFolio";
 import { ContractStatusSection } from "../components/ContractStatusSection";
 import { EventSection } from "../components/EventSection";
 import { NotesSection } from "../components/NotesSection";
@@ -78,6 +79,7 @@ export const ContractPage = ({ contractId }: { contractId: number }) => {
           </Button>
         </Alert>
       )}
+      <ContractFolio sku={contract.sku} token={contract.token} />
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         {contract.status === "cancelled" && (
           <span className="badge bg-light-danger">Cancelado</span>
@@ -86,13 +88,6 @@ export const ContractPage = ({ contractId }: { contractId: number }) => {
           <span className="badge bg-light-success">Finalizado</span>
         )}
         <Button onClick={() => setScheduling(true)}>Agendar</Button>
-        <Link
-          href={`/reserva/${contract.token}`}
-          target="_blank"
-          className="btn btn-outline-primary"
-        >
-          Ver página del cliente
-        </Link>
       </div>
 
       <Row>

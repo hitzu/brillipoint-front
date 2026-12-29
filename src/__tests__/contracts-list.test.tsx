@@ -107,6 +107,7 @@ describe("contract list", () => {
     ).toEqual([["Ver contrato", "/contracts/7"]]);
     expect(within(actions).queryByRole("button")).toBeNull();
     expect(container.querySelector("tbody i")).toBeNull();
+    expect(screen.queryByText("tok-7")).toBeNull();
   });
 
   it("keeps the cancelled badge and asks for finalized contracts on demand", async () => {

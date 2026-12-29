@@ -22,7 +22,10 @@ const router = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 
+const copyText = vi.hoisted(() => vi.fn());
+
 vi.mock("next/router", () => ({ useRouter: () => router }));
+vi.mock("../features/brand-manual/utils/clipboard", () => ({ copyText }));
 vi.mock("../api/services/contractService");
 vi.mock("../api/services/notesService");
 vi.mock("../api/services/paymentService");
@@ -109,6 +112,7 @@ const dialog = () => within(screen.getByRole("dialog"));
 
 beforeEach(() => {
   vi.resetAllMocks();
+  copyText.mockResolvedValue(true);
   router.isReady = true;
   router.query = { id: "7" };
   vi.mocked(notes.getContractNotes).mockResolvedValue([]);
@@ -233,14 +237,34 @@ describe("contract page", () => {
     expect(contracts.getContractById).not.toHaveBeenCalled();
   });
 
-  it("opens the client page and schedules on the contract", async () => {
+  it("opens the reservation from the folio and copies its link", async () => {
     loads(detail());
     await open();
     expect(
-      screen
-        .getByRole("link", { name: "Ver página del cliente" })
-        .getAttribute("href"),
+      screen.getByRole("link", { name: "C-7" }).getAttribute("href"),
     ).toBe("/reserva/tok-7");
+    click("Copiar enlace de la reserva");
+    expect(await screen.findByText("Enlace copiado.")).toBeTruthy();
+    expect(copyText).toHaveBeenCalledWith(
+      `${window.location.origin}/reserva/tok-7`,
+    );
+  });
+
+  it("shows the reservation link when it cannot be copied", async () => {
+    copyText.mockResolvedValue(false);
+    loads(detail());
+    await open();
+    click("Copiar enlace de la reserva");
+    expect(
+      await screen.findByText(
+        `No se pudo copiar el enlace: ${window.location.origin}/reserva/tok-7`,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("schedules on the contract", async () => {
+    loads(detail());
+    await open();
     click("Agendar");
     click("Schedule C-7");
     await waitFor(() =>
