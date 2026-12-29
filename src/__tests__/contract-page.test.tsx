@@ -243,7 +243,7 @@ describe("contract page", () => {
     expect(
       screen.getByRole("link", { name: "C-7" }).getAttribute("href"),
     ).toBe("/reserva/tok-7");
-    click("Copiar enlace de la reserva");
+    click("Copiar enlace de la reserva C-7");
     expect(await screen.findByText("Enlace copiado.")).toBeTruthy();
     expect(copyText).toHaveBeenCalledWith(
       `${window.location.origin}/reserva/tok-7`,
@@ -254,7 +254,7 @@ describe("contract page", () => {
     copyText.mockResolvedValue(false);
     loads(detail());
     await open();
-    click("Copiar enlace de la reserva");
+    click("Copiar enlace de la reserva C-7");
     expect(
       await screen.findByText(
         `No se pudo copiar el enlace: ${window.location.origin}/reserva/tok-7`,

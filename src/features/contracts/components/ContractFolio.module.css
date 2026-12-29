@@ -1,0 +1,4 @@
+/* Without it, a table squeezes breakable folios to one letter per line. */
+.folio {
+  min-width: 12rem;
+}

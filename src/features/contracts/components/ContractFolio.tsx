@@ -2,6 +2,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "react-bootstrap";
 import { copyText } from "../../brand-manual/utils/clipboard";
+import styles from "./ContractFolio.module.css";
 
 type Props = { sku: string; token: string };
 
@@ -20,18 +21,19 @@ export const ContractFolio = ({ sku, token }: Props) => {
   };
 
   return (
-    <div className="mb-3 text-break">
+    <div className={`${styles.folio} text-break text-wrap`}>
       <div className="d-flex align-items-center gap-1">
-        <span>
-          Folio:{" "}
-          <Link href={path} target="_blank" title="Abrir la reserva del cliente">
-            {sku}
-          </Link>
-        </span>
+        <Link
+          href={path}
+          target="_blank"
+          title="Abrir la reserva del cliente"
+        >
+          {sku}
+        </Link>
         <Button
           variant="link"
           className="avtar flex-shrink-0 text-decoration-none"
-          aria-label="Copiar enlace de la reserva"
+          aria-label={`Copiar enlace de la reserva ${sku}`}
           title="Copiar enlace de la reserva"
           onClick={copy}
         >

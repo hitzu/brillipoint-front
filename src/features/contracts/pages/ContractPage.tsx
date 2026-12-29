@@ -79,7 +79,10 @@ export const ContractPage = ({ contractId }: { contractId: number }) => {
           </Button>
         </Alert>
       )}
-      <ContractFolio sku={contract.sku} token={contract.token} />
+      <div className="d-flex align-items-baseline gap-1 mb-3">
+        <span>Folio:</span>
+        <ContractFolio sku={contract.sku} token={contract.token} />
+      </div>
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         {contract.status === "cancelled" && (
           <span className="badge bg-light-danger">Cancelado</span>

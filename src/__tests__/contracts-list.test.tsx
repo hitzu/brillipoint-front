@@ -12,7 +12,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as contracts from "../api/services/contractService";
 import ContractsListPage from "../pages/contracts";
 
+const copyText = vi.hoisted(() => vi.fn());
+
 vi.mock("../api/services/contractService");
+vi.mock("../features/brand-manual/utils/clipboard", () => ({ copyText }));
 vi.mock("@layout/index", () => ({ default: () => null }));
 vi.mock("@common/BreadcrumbItem", () => ({ default: () => null }));
 
@@ -95,9 +98,41 @@ describe("contract list", () => {
     expect(screen.queryByText(/ene 2027/)).toBeNull();
   });
 
-  it("offers opening the contract as its only action", async () => {
+  it("opens the reservation from the folio and copies its link", async () => {
+    copyText.mockResolvedValue(true);
+    listed(
+      contract({}),
+      contract({ id: 8, sku: "C-8", clientName: "Eva", token: "tok-8" }),
+    );
+    render(<ContractsListPage />);
+    const folio = await screen.findByRole("link", { name: "C-8" });
+    expect(folio.getAttribute("href")).toBe("/reserva/tok-8");
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Copiar enlace de la reserva C-8",
+      }),
+    );
+    expect(await screen.findByText("Enlace copiado.")).toBeTruthy();
+    expect(copyText).toHaveBeenCalledExactlyOnceWith(
+      `${window.location.origin}/reserva/tok-8`,
+    );
+  });
+
+  it("still finds contracts by folio", async () => {
+    listed(
+      contract({}),
+      contract({ id: 8, sku: "C-8", clientName: "Eva", token: "tok-8" }),
+    );
+    render(<ContractsListPage />);
+    await screen.findByText("Eva");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "C-8" } });
+    await waitFor(() => expect(clients()).toEqual(["Eva"]));
+  });
+
+  it("offers opening the contract as its only action besides the folio", async () => {
     listed(contract({}));
-    const { container } = render(<ContractsListPage />);
+    render(<ContractsListPage />);
     await screen.findByText("Ana");
     const actions = within(rows()[0]).getAllByRole("cell").at(-1)!;
     expect(
@@ -106,7 +141,7 @@ describe("contract list", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([["Ver contrato", "/contracts/7"]]);
     expect(within(actions).queryByRole("button")).toBeNull();
-    expect(container.querySelector("tbody i")).toBeNull();
+    expect(within(rows()[0]).getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByText("tok-7")).toBeNull();
   });
 

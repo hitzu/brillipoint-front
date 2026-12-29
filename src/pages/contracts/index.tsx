@@ -4,6 +4,7 @@ import TableContainer from "@common/TableContainer";
 import Link from "next/link";
 import BreadcrumbItem from "@common/BreadcrumbItem";
 import { Card, Col, Form, Row } from "react-bootstrap";
+import { ContractFolio } from "../../features/contracts/components/ContractFolio";
 import {
   eventDateOf,
   formatEventDate,
@@ -19,9 +20,11 @@ const columns = [
     header: "sku",
     accessorKey: "sku",
     enableColumnFilter: false,
-    // Quoter folios are one long word that would push the action out of view.
     cell: (cellProps: any) => (
-      <div className="text-break text-wrap">{cellProps.getValue()}</div>
+      <ContractFolio
+        sku={cellProps.row.original.sku}
+        token={cellProps.row.original.token}
+      />
     ),
   },
   {
