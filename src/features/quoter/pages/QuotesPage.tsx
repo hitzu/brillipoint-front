@@ -122,10 +122,10 @@ export const QuotesPage = () => {
                   <th>Marca</th>
                   <th>Evento</th>
                   <th>Total</th>
-                  <th>Válida hasta</th>
+                  <th className="text-wrap">Válida hasta</th>
                   <th>Estado</th>
                   <th>Origen</th>
-                  <th>Último seguimiento</th>
+                  <th className="text-wrap">Último seguimiento</th>
                   <th />
                 </tr>
               </thead>
@@ -133,8 +133,10 @@ export const QuotesPage = () => {
                 {visible.map((quote) => {
                   const { label, variant } = quoteStatus(quote);
                   return (
+                    // The theme keeps cells on one line; the long ones wrap so
+                    // the actions stay in view on a laptop.
                     <tr key={quote.id}>
-                      <td>
+                      <td className="text-wrap">
                         <a
                           href={publicQuotePath(quote.token)}
                           target="_blank"
@@ -144,11 +146,13 @@ export const QuotesPage = () => {
                         </a>
                       </td>
                       <td>{quote.brand.name}</td>
-                      <td>
+                      <td className="text-wrap">
                         {quote.eventDate ? formatDay(quote.eventDate) : "—"}
                       </td>
                       <td>{formatPrice(quote.total)}</td>
-                      <td>{formatDay(quote.validUntil)}</td>
+                      <td className="text-wrap">
+                        {formatDay(quote.validUntil)}
+                      </td>
                       <td>
                         <Badge bg={variant}>{label}</Badge>
                       </td>
@@ -157,7 +161,7 @@ export const QuotesPage = () => {
                           ? LEAD_SOURCE_LABELS[quote.leadSource]
                           : NO_LEAD_SOURCE}
                       </td>
-                      <td>
+                      <td className="text-wrap">
                         {quote.lastFollowUp ? (
                           <>
                             <div>
@@ -176,8 +180,14 @@ export const QuotesPage = () => {
                         )}
                       </td>
                       <td className="text-nowrap">
-                        <Link href={`/cotizador/${quote.id}`}>Editar</Link>
+                        <Link
+                          className="d-block"
+                          href={`/cotizador/${quote.id}`}
+                        >
+                          Editar
+                        </Link>
                         <Button
+                          className="p-0"
                           size="sm"
                           variant="link"
                           onClick={() => copy(quote.token)}
