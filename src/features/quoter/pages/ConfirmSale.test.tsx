@@ -51,6 +51,8 @@ const saved = (patch: Partial<SavedQuote> = {}): SavedQuote => ({
   discountAmounts: [],
   initial: 1700,
   savings: 0,
+  transportStatus: "pending_quote",
+  transportAmount: null,
   items: [],
   ...patch,
 });

@@ -23,6 +23,7 @@ const sheet: ReservationSheet = {
   extras: [],
   money: [{ label: "Total", value: "$100 MXN" }],
   moneyNotes: ["Nota"],
+  transport: null,
   payments: [{ label: "Pago 1", value: "$100", detail: "Efectivo" }],
   notes: ["Promo"],
 };

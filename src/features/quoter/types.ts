@@ -1,3 +1,4 @@
+import type { ContractTransportStatus } from "../../interfaces/contracts";
 import type { PaymentMethod } from "../../interfaces/payments";
 import type { CatalogProduct, CatalogService } from "../catalog/types";
 
@@ -171,7 +172,13 @@ export interface QuoteSummaryData {
   lastFollowUp: QuoteFollowUp | null;
 }
 
-export interface SavedQuote extends QuoteSummaryData {
+export interface QuoteTransport {
+  transportStatus: ContractTransportStatus;
+  /** Approximate and never part of the total. Only set when quoted. */
+  transportAmount: number | null;
+}
+
+export interface SavedQuote extends QuoteSummaryData, QuoteTransport {
   /** Newest first. */
   followUps: QuoteFollowUp[];
   discounts: QuoteDiscount[];
@@ -193,7 +200,7 @@ export interface QuoteItemInput {
   components?: TemplateComponentInput[];
 }
 
-export interface QuoteInput {
+export interface QuoteInput extends QuoteTransport {
   brandId: number;
   /** Required to create. Omitted in an edit, the stored one stays. */
   leadSource?: LeadSource;
@@ -229,7 +236,7 @@ export interface PublicQuoteRule {
   summary: string | null;
 }
 
-export interface PublicQuoteOffer {
+export interface PublicQuoteOffer extends QuoteTransport {
   status: "active";
   expired: boolean;
   validUntil: string;

@@ -202,6 +202,12 @@ export const ReservationSheetDocument = ({
         ))}
       </Section>
 
+      {sheet.transport && (
+        <Section title="Traslado">
+          <T>{sheet.transport}</T>
+        </Section>
+      )}
+
       {sheet.payments.length > 0 && (
         <Section title="Histórico de pagos">
           {sheet.payments.map((payment) => (

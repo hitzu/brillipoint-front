@@ -187,7 +187,28 @@ describe("buildQuoteSheet", () => {
     expect(sheet.moneyNotes.at(-1)).toBe(
       "Traslado por confirmar según la ubicación de tu evento",
     );
+    expect(sheet.transport).toBeNull();
   });
+
+  it.each([
+    ["included", null, "Traslado incluido sin costo adicional."],
+    [
+      "quoted",
+      1850.5,
+      "Traslado aproximado: $1,850.50 MXN. No está incluido en el total.",
+    ],
+  ] as const)(
+    "gives the %s transport its own section, outside the total",
+    (transportStatus, transportAmount, shown) => {
+      const known = buildQuoteSheet(
+        { ...quote, transportStatus, transportAmount },
+        context,
+      );
+      expect(known.transport).toBe(shown);
+      expect(known.money).toEqual(sheet.money);
+      expect(known.moneyNotes).toEqual(sheet.moneyNotes.slice(0, -1));
+    },
+  );
 
   it("never carries phone, email or terms", () => {
     const text = JSON.stringify(sheet);
@@ -210,6 +231,7 @@ describe("buildContractSheet", () => {
     const quoted = buildQuoteSheet(quote, context);
     expect(sheet.title).toBe("Contrato");
     expect(sheet.notice).toBeNull();
+    expect(sheet.transport).toBeNull();
     expect(sheet.services).toEqual(quoted.services);
     expect(sheet.discounts).toEqual(quoted.discounts);
     expect(sheet.money.slice(0, 3)).toEqual(quoted.money);

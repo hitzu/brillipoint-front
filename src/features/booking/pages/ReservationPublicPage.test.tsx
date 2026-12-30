@@ -229,6 +229,8 @@ describe("ReservationPublicPage", () => {
       initial: 4150,
       savings: 250,
       total: 3900,
+      transportStatus: "pending_quote",
+      transportAmount: null,
     });
     renderPage();
     await screen.findByText("Photobooth");

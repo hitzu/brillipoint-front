@@ -44,6 +44,8 @@ const offer = (patch: Partial<PublicQuoteOffer> = {}): PublicQuoteOffer => ({
   initial: 3000,
   savings: 1740,
   total: 1260,
+  transportStatus: "pending_quote",
+  transportAmount: null,
   rules: [
     {
       number: 1,
@@ -101,7 +103,27 @@ describe("QuotePublicPage", () => {
       expect(text).toContain(shown);
     expect(text).not.toContain(EXPIRED);
     expect(text).not.toContain("Entrega a adultos");
+    expect(screen.queryByRole("heading", { name: "Traslado" })).toBeNull();
   });
+
+  it.each([
+    ["included", null, "Traslado incluido sin costo adicional."],
+    [
+      "quoted",
+      850,
+      "Traslado aproximado: $850 MXN. No está incluido en el total.",
+    ],
+  ] as const)(
+    "shows the %s transport in its own section, outside the total",
+    async (transportStatus, transportAmount, shown) => {
+      const text = await open(offer({ transportStatus, transportAmount }));
+
+      const heading = screen.getByRole("heading", { name: "Traslado" });
+      expect(heading.closest("section")?.textContent).toBe(`Traslado${shown}`);
+      expect(text).toContain("Total$1,260 MXN");
+      expect(text).not.toContain("Traslado por confirmar");
+    }
+  );
 
   it("offers the same contact block as the contract, about the quote", async () => {
     const text = await open(offer());

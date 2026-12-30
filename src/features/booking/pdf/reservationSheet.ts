@@ -17,6 +17,7 @@ import {
   QUOTE_NOTICE_TITLE,
   QUOTE_TRANSPORT_NOTE,
   quoteNoticeText,
+  quoteTransportText,
 } from "../utils/publicNotices";
 import { getLegacyQuoteValidity, isLegacyQuote } from "../utils/legacyQuote";
 import { getPackageProductNames } from "../utils/packageProducts";
@@ -60,6 +61,8 @@ export interface ReservationSheet {
   extras: SheetLine[];
   money: SheetRow[];
   moneyNotes: string[];
+  /** Only on quotes that already know it; it is not part of the money. */
+  transport: string | null;
   payments: (SheetRow & { detail: string })[];
   notes: string[];
 }
@@ -168,25 +171,29 @@ const toSnapshotLine = (
 export const buildQuoteSheet = (
   quote: PublicQuoteOffer,
   context: SheetContext,
-): ReservationSheet => ({
-  ...toHeader(context),
-  ...toSold(quote),
-  title: "Cotización",
-  brand: quote.brand,
-  notice: { title: QUOTE_NOTICE_TITLE, text: quoteNoticeText(quote) },
-  client: [{ label: "Nombre", value: quote.customerName }],
-  dates: toDateRows(toQuoteDates(quote)),
-  extras: [],
-  money: toTotals({
-    subtotal: quote.initial,
-    discountTotal: quote.savings,
-    total: quote.total,
-    origin: "quoter",
-  }),
-  moneyNotes: [PRICES_NOTE, QUOTE_TRANSPORT_NOTE],
-  payments: [],
-  notes: [],
-});
+): ReservationSheet => {
+  const transport = quoteTransportText(quote);
+  return {
+    ...toHeader(context),
+    ...toSold(quote),
+    title: "Cotización",
+    brand: quote.brand,
+    notice: { title: QUOTE_NOTICE_TITLE, text: quoteNoticeText(quote) },
+    client: [{ label: "Nombre", value: quote.customerName }],
+    dates: toDateRows(toQuoteDates(quote)),
+    extras: [],
+    money: toTotals({
+      subtotal: quote.initial,
+      discountTotal: quote.savings,
+      total: quote.total,
+      origin: "quoter",
+    }),
+    moneyNotes: transport ? [PRICES_NOTE] : [PRICES_NOTE, QUOTE_TRANSPORT_NOTE],
+    transport,
+    payments: [],
+    notes: [],
+  };
+};
 
 export const buildContractSheet = (
   data: GetContractByIdResponse,
@@ -270,6 +277,7 @@ export const buildContractSheet = (
       PRICES_NOTE,
       ...(finance.transportNote ? [finance.transportNote] : []),
     ],
+    transport: null,
     payments: finance.payments.map((payment, index) => ({
       label: `Pago ${index + 1} · ${formatPaymentDate(payment.receivedAt ?? "")}`,
       value: money(payment.amount ?? 0),

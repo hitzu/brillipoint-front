@@ -3,7 +3,7 @@ import type { GetContractByIdResponse, Payment } from "../../../interfaces";
 
 export const PRICES_NOTE = "Todos los precios están en pesos mexicanos (MXN).";
 
-const TRANSPORT_NOTES = {
+export const TRANSPORT_NOTES = {
   included: "Traslado incluido sin costo adicional.",
   pending_quote:
     "Te avisaremos el costo del traslado una vez validada la ubicación de tu evento.",

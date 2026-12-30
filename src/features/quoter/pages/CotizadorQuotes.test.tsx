@@ -104,6 +104,8 @@ const saved = (patch: Partial<SavedQuote> = {}): SavedQuote => ({
   discountAmounts: [],
   initial: 1700,
   savings: 0,
+  transportStatus: "pending_quote",
+  transportAmount: null,
   items: [
     item(31, "Álbum"),
     item(32, "Photobooth", {
@@ -202,6 +204,8 @@ describe("saving a new quote", () => {
       eventDate: null,
       startTime: null,
       endTime: null,
+      transportStatus: "pending_quote",
+      transportAmount: null,
       discounts: [],
       days: 5,
       items: [
@@ -491,6 +495,117 @@ describe("contact data when saving", () => {
   });
 });
 
+describe("the transport of a quote", () => {
+  const STATUS = "Estado del traslado";
+  const AMOUNT = "Monto aproximado (MXN)";
+  const PROBLEM = "Escribe un monto mayor que cero, con máximo dos decimales.";
+  const openNew = async () => {
+    render(<CotizadorPage onCreated={onCreated} />);
+    await screen.findByRole("option", { name: "Lusso" });
+    addItem("Álbum");
+    type("Marca", "1");
+    type(SOURCE, "instagram");
+    type("Nombre del cliente", "Ana");
+    await calculated();
+  };
+  const openSaved = async (quote: SavedQuote) => {
+    vi.mocked(quoter.getQuote).mockResolvedValue(quote);
+    vi.mocked(quoter.updateQuote).mockResolvedValue(quote);
+    render(<CotizadorPage quoteId={quote.id} />);
+    await screen.findByRole("option", { name: "Lusso" });
+  };
+  const saveChanges = () =>
+    waitFor(() => {
+      fireEvent.click(saveButton("Guardar cambios"));
+      expect(quoter.updateQuote).toHaveBeenCalledTimes(1);
+    });
+
+  it("starts pending, offers the three options and asks no amount", async () => {
+    await openNew();
+    const status = screen.getByLabelText(STATUS) as HTMLSelectElement;
+    expect(status.value).toBe("pending_quote");
+    expect(
+      within(status)
+        .getAllByRole("option")
+        .map((option) => option.textContent)
+        .sort()
+    ).toEqual(["Cotizado", "Incluido sin costo", "Por cotizar"]);
+    expect(screen.queryByLabelText(AMOUNT)).toBeNull();
+  });
+
+  it("saves the quoted amount", async () => {
+    vi.mocked(quoter.createQuote).mockResolvedValue(saved());
+    await openNew();
+    type(STATUS, "quoted");
+    type(AMOUNT, "850.50");
+    click("Guardar cotización");
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(quoter.createQuote).toHaveBeenCalledWith(
+      expect.objectContaining({
+        transportStatus: "quoted",
+        transportAmount: 850.5,
+      })
+    );
+  });
+
+  it.each(["", "0", "-5", "10.555"])(
+    "does not save as quoted with the amount %j and takes the seller to it",
+    async (amount) => {
+      await openNew();
+      type(STATUS, "quoted");
+      type(AMOUNT, amount);
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+      click("Guardar cotización");
+
+      const field = screen.getByLabelText(AMOUNT);
+      expect(screen.getByText(PROBLEM).id).toBe(
+        field.getAttribute("aria-describedby")
+      );
+      expect(field.getAttribute("aria-invalid")).toBe("true");
+      expect(document.activeElement).toBe(field);
+      expect(quoter.createQuote).not.toHaveBeenCalled();
+
+      type(AMOUNT, "300");
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+    }
+  );
+
+  it("opens with what was saved and keeps it", async () => {
+    await openSaved(saved({ transportStatus: "quoted", transportAmount: 850 }));
+    expect((screen.getByLabelText(AMOUNT) as HTMLInputElement).value).toBe(
+      "850"
+    );
+    await saveChanges();
+    expect(quoter.updateQuote).toHaveBeenCalledWith(
+      9,
+      expect.objectContaining({
+        transportStatus: "quoted",
+        transportAmount: 850,
+      })
+    );
+  });
+
+  it.each(["pending_quote", "included"])(
+    "drops the amount when it goes to %s",
+    async (status) => {
+      await openSaved(
+        saved({ transportStatus: "quoted", transportAmount: 850 })
+      );
+      type(STATUS, status);
+      expect(screen.queryByLabelText(AMOUNT)).toBeNull();
+      await saveChanges();
+      expect(quoter.updateQuote).toHaveBeenCalledWith(
+        9,
+        expect.objectContaining({
+          transportStatus: status,
+          transportAmount: null,
+        })
+      );
+    }
+  );
+});
+
 describe("the customer link", () => {
   const link = `${window.location.origin}/reserva/3f0c6f0e-token`;
 
@@ -558,6 +673,8 @@ describe("a saved quote", () => {
       eventDate: "2027-02-14",
       startTime: null,
       endTime: null,
+      transportStatus: "pending_quote",
+      transportAmount: null,
       discounts: [],
       items: [
         {

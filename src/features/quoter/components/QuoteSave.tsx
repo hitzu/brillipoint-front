@@ -3,7 +3,11 @@ import { Button, Card, Col, Form, Row } from "react-bootstrap";
 
 import { getBrands } from "../../../api/services/brandService";
 import { createQuote, updateQuote } from "../../../api/services/quoterService";
-import type { GetBrandsResponse } from "../../../interfaces";
+import type {
+  ContractTransportStatus,
+  GetBrandsResponse,
+} from "../../../interfaces";
+import { TRANSPORT_STATUS_LABELS } from "../../contracts/components/PaymentsSection/TransportSection";
 import {
   DraftAdjustment,
   DraftLine,
@@ -34,6 +38,8 @@ export const DEFAULT_DAYS = "5";
 export const isValidDays = (days: string) =>
   /^\d+$/.test(days) && Number(days) <= 365;
 export const INVALID_DAYS = "Escribe de 0 a 365 días.";
+const isValidAmount = (amount: string) =>
+  /^\d{0,9}(\.\d{1,2})?$/.test(amount) && Number(amount) > 0;
 
 export const QuoteSave = ({
   quote,
@@ -53,6 +59,9 @@ export const QuoteSave = ({
     eventDate: quote?.eventDate ?? "",
     startTime: quote?.startTime ?? "",
     endTime: quote?.endTime ?? "",
+    transportStatus: (quote?.transportStatus ??
+      "pending_quote") as ContractTransportStatus,
+    transportAmount: String(quote?.transportAmount ?? ""),
   });
   const [days, setDays] = useState(DEFAULT_DAYS);
   const [saving, setSaving] = useState(false);
@@ -79,6 +88,7 @@ export const QuoteSave = ({
     !!(client.startTime || client.endTime) &&
     !(client.eventDate && client.startTime && client.endTime);
   const badDays = !quote && !isValidDays(days);
+  const isTransportQuoted = client.transportStatus === "quoted";
 
   const errors = {
     brandId: client.brandId ? "" : "Elige la marca.",
@@ -91,21 +101,27 @@ export const QuoteSave = ({
       : "Escribe un correo válido, por ejemplo nombre@correo.com.",
     leadSource:
       quote || client.leadSource ? "" : "Elige de dónde llegó el cliente.",
+    transportAmount:
+      !isTransportQuoted || isValidAmount(client.transportAmount)
+        ? ""
+        : "Escribe un monto mayor que cero, con máximo dos decimales.",
   };
   const shown = (key: keyof typeof client) =>
     tried && key in errors ? errors[key as keyof typeof errors] : "";
 
   /** First field to correct, in the order they are shown. */
   const firstWrong = () => {
-    const wrong = (Object.keys(errors) as (keyof typeof errors)[]).find(
-      (key) => errors[key]
+    const { transportAmount, ...contact } = errors;
+    const wrong = (Object.keys(contact) as (keyof typeof contact)[]).find(
+      (key) => contact[key]
     );
     if (wrong) return wrong;
     if (badSchedule)
       return (["eventDate", "startTime", "endTime"] as const).find(
         (key) => !client[key]
       );
-    return badDays ? "days" : undefined;
+    if (badDays) return "days";
+    return transportAmount ? "transportAmount" : undefined;
   };
 
   const save = async () => {
@@ -127,6 +143,10 @@ export const QuoteSave = ({
         eventDate: client.eventDate || null,
         startTime: client.startTime || null,
         endTime: client.endTime || null,
+        transportStatus: client.transportStatus,
+        transportAmount: isTransportQuoted
+          ? Number(client.transportAmount)
+          : null,
         discounts: discounts.map(toQuoteDiscount),
         items: toQuoteItems(lines),
       };
@@ -166,6 +186,8 @@ export const QuoteSave = ({
           <Form.Control
             type={type}
             inputMode={key === "customerPhone" ? "numeric" : undefined}
+            min={type === "number" ? 0 : undefined}
+            step={type === "number" ? "any" : undefined}
             value={client[key]}
             isInvalid={!!error}
             aria-invalid={error ? true : undefined}
@@ -191,7 +213,7 @@ export const QuoteSave = ({
   };
 
   const select = (
-    key: "brandId" | "leadSource",
+    key: "brandId" | "leadSource" | "transportStatus",
     label: string,
     empty: string | null,
     options: [value: string, text: string][]
@@ -288,6 +310,19 @@ export const QuoteSave = ({
               </Form.Group>
             </Col>
           )}
+        </Row>
+        <h6>Traslado</h6>
+        <Row className="g-2 mb-3">
+          <Col sm={6}>
+            {select(
+              "transportStatus",
+              "Estado del traslado",
+              null,
+              Object.entries(TRANSPORT_STATUS_LABELS)
+            )}
+          </Col>
+          {isTransportQuoted &&
+            field("transportAmount", "Monto aproximado (MXN)", "number")}
         </Row>
         {badSchedule && (
           <div className="small text-danger mb-2">

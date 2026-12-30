@@ -15,6 +15,7 @@ import { DownloadSheetButton } from "../../booking/components/DownloadSheetButto
 import { buildQuoteSheet } from "../../booking/pdf/reservationSheet";
 import { toQuoteDates } from "../../booking/utils/reservationDates";
 import { QuoteTotalsSection } from "../components/QuoteTotalsSection";
+import { QuoteTransportSection } from "../components/QuoteTransportSection";
 import type { PublicQuote, PublicQuoteOffer } from "../types";
 
 const getStatus = (failure: unknown) =>
@@ -69,6 +70,7 @@ const Offer = ({
       {dates.length > 0 && <ReservationDatesSection dates={dates} />}
       <ReservationSaleSection sale={quote} />
       <QuoteTotalsSection quote={quote} />
+      <QuoteTransportSection quote={quote} />
       <DownloadSheetButton getSheet={getSheet} />
     </>
   );
