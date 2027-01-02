@@ -182,6 +182,37 @@ describe("ReservationPublicPage", () => {
     expect(getPublicBrandTerms).not.toHaveBeenCalled();
   });
 
+  it("opens the tattoos of a quoter contract with the masked contact, and keeps preparation hidden", async () => {
+    const { sale, ...contractDetail } = detail();
+    vi.mocked(getContractByToken).mockResolvedValue({
+      ...contractDetail,
+      contract: {
+        ...contractDetail.contract,
+        clientPhone: "******5678",
+        clientEmail: "an*@example.com",
+      },
+      sale: { ...sale, items: [{ ...sale.items[0], name: "Tatuajes temporales" }] },
+    } as never);
+
+    renderPage();
+    await screen.findByText("Tatuajes temporales");
+    expect(screen.queryByRole("button", { name: /Preparación/ })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Tatuajes" })[0]);
+
+    expect(screen.getByLabelText("Celular o correo del contrato")).toBeTruthy();
+    expect(screen.getByText(/5678/)).toBeTruthy();
+    expect(screen.getByText(/an\*@example\.com/)).toBeTruthy();
+  });
+
+  it("has no tattoos tab when the quoter contract sold none", async () => {
+    vi.mocked(getContractByToken).mockResolvedValue(detail() as never);
+
+    renderPage();
+    await screen.findByText("Photobooth");
+
+    expect(screen.queryByRole("button", { name: "Tatuajes" })).toBeNull();
+  });
+
   it("says a cancelled contract holds no date and counts no money", async () => {
     vi.mocked(getContractByToken).mockResolvedValue(
       detail("cancelled") as never,

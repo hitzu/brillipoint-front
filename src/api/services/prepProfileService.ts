@@ -6,6 +6,7 @@ import {
   PrepProfileStaffResponse,
   PrepProfileUploadUrlPayload,
   PrepProfileUploadUrlResponse,
+  PublicContractContact,
 } from "../../interfaces";
 
 import {
@@ -13,13 +14,19 @@ import {
   axiosInstanceWithoutToken,
 } from "../config/axiosConfig";
 
-export const getPublicPrepProfile = async (params: {
+/** The API takes exactly one of the two. */
+const contactQuery = (contact: PublicContractContact): URLSearchParams =>
+  new URLSearchParams(
+    contact.email !== undefined
+      ? { email: contact.email }
+      : { phone: contact.phone },
+  );
+
+export const getPublicPrepProfile = async (params: PublicContractContact & {
   contractToken: string;
-  phone: string;
 }): Promise<PrepProfilePublicResponse> => {
   try {
-    const queryParams = new URLSearchParams();
-    queryParams.append("phone", params.phone);
+    const queryParams = contactQuery(params);
 
     const url = `/contracts/public/${encodeURIComponent(params.contractToken)}/prep-profile?${queryParams.toString()}`;
     const response = await axiosInstanceWithoutToken.get<PrepProfilePublicResponse>(
@@ -32,14 +39,12 @@ export const getPublicPrepProfile = async (params: {
   }
 };
 
-export const patchPublicPrepProfileAnswers = async (params: {
+export const patchPublicPrepProfileAnswers = async (params: PublicContractContact & {
   contractToken: string;
-  phone: string;
   answers: PrepProfileAnswerPatchItem[];
 }): Promise<PrepProfilePublicResponse> => {
   try {
-    const queryParams = new URLSearchParams();
-    queryParams.append("phone", params.phone);
+    const queryParams = contactQuery(params);
 
     const url = `/contracts/public/${encodeURIComponent(params.contractToken)}/prep-profile/answers?${queryParams.toString()}`;
     const payload: PatchPrepProfileAnswersPayload = { answers: params.answers };
@@ -55,14 +60,12 @@ export const patchPublicPrepProfileAnswers = async (params: {
   }
 };
 
-export const createPublicPrepProfileUploadUrl = async (params: {
+export const createPublicPrepProfileUploadUrl = async (params: PublicContractContact & {
   contractToken: string;
-  phone: string;
   payload: PrepProfileUploadUrlPayload;
 }): Promise<PrepProfileUploadUrlResponse> => {
   try {
-    const queryParams = new URLSearchParams();
-    queryParams.append("phone", params.phone);
+    const queryParams = contactQuery(params);
 
     const url = `/contracts/public/${encodeURIComponent(params.contractToken)}/prep-profile/upload-url?${queryParams.toString()}`;
     const response =
@@ -96,14 +99,12 @@ export const uploadPrepProfileFileToSignedUrl = async (params: {
   }
 };
 
-export const patchPublicPrepProfileAnswer = async (params: {
+export const patchPublicPrepProfileAnswer = async (params: PublicContractContact & {
   contractToken: string;
-  phone: string;
   payload: PatchPrepProfileAnswerPayload;
 }): Promise<PrepProfilePublicResponse> => {
   try {
-    const queryParams = new URLSearchParams();
-    queryParams.append("phone", params.phone);
+    const queryParams = contactQuery(params);
 
     const url = `/contracts/public/${encodeURIComponent(params.contractToken)}/prep-profile/answer?${queryParams.toString()}`;
     const response = await axiosInstanceWithoutToken.patch<PrepProfilePublicResponse>(
@@ -118,16 +119,14 @@ export const patchPublicPrepProfileAnswer = async (params: {
 };
 
 
-export const setPublicPrepProfileTattooDesigns = async (params: {
+export const setPublicPrepProfileTattooDesigns = async (params: PublicContractContact & {
   contractToken: string;
-  phone: string;
   assets: Array<{ path: string; mime: string }>;
   /** Catalog designs (carousel ids) to choose; omitted keeps the current choice. */
   catalogDesignIds?: number[];
 }): Promise<PrepProfilePublicResponse> => {
   try {
-    const queryParams = new URLSearchParams();
-    queryParams.append("phone", params.phone);
+    const queryParams = contactQuery(params);
 
     const url = `/contracts/public/${encodeURIComponent(params.contractToken)}/prep-profile/tattoo-designs?${queryParams.toString()}`;
     const response = await axiosInstanceWithoutToken.put<PrepProfilePublicResponse>(

@@ -39,6 +39,31 @@ describe("tattooDesigns", () => {
   });
 
   describe("hasTattooDesignsInContract", () => {
+    const sold = (name: string, ...components: Array<string | null>) => ({
+      sale: { items: [{ name, components: components.map((c) => ({ name: c })) }] },
+    });
+
+    it.each([
+      ["the concept", sold("Tatuajes temporales")],
+      ["the concept, whatever its case and accents", sold("Barra de TATÚS")],
+      ["one of its components", sold("Glitter bar", null, "Tatuaje a elegir")],
+    ])("is true when %s sold by the quoter names tattoos", (_case, contract) => {
+      expect(hasTattooDesignsInContract(contract)).toBe(true);
+    });
+
+    it("is false when nothing sold by the quoter names tattoos", () => {
+      expect(hasTattooDesignsInContract(sold("Photobooth", null, "Álbum"))).toBe(false);
+    });
+
+    it("keeps the strict rule for contracts of the previous system", () => {
+      expect(
+        hasTattooDesignsInContract({
+          packages: [{ deliverables: [{ name: "Tatuajes temporales" }] }],
+          extras: [],
+        }),
+      ).toBe(false);
+    });
+
     it("is true when a contracted package delivers a product with a matching name", () => {
       expect(
         hasTattooDesignsInContract({
