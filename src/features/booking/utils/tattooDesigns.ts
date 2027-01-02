@@ -56,10 +56,11 @@ export const isTattooDesignsName = (name: string | null | undefined): boolean =>
 
 /**
  * Looser on purpose: the quoter catalog names them freely ("Tatuajes
- * temporales"). Keep in sync with isSoldTattooName in bookandsign-api.
+ * temporales"). Only at the start of a word, so "Estatua" does not count.
+ * Keep in sync with isSoldTattooName in bookandsign-api.
  */
 const isSoldTattooName = (name: string | null | undefined): boolean =>
-  normalizeName(name).includes("tatu");
+  /\btatu/.test(normalizeName(name));
 
 type DeliveringLine = {
   /** The API's frozen product snapshot of the contract line. */

@@ -55,6 +55,13 @@ describe("tattooDesigns", () => {
       expect(hasTattooDesignsInContract(sold("Photobooth", null, "Álbum"))).toBe(false);
     });
 
+    it.each([
+      ["the concept", sold("Estatua viviente")],
+      ["one of its components", sold("Show", "ESTATUAS de hielo")],
+    ])('is false when "tatu" is only inside another word of %s', (_case, contract) => {
+      expect(hasTattooDesignsInContract(contract)).toBe(false);
+    });
+
     it("keeps the strict rule for contracts of the previous system", () => {
       expect(
         hasTattooDesignsInContract({
