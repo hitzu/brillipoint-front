@@ -66,3 +66,7 @@ Defined in `tsconfig.json`:
 - Image optimization is configured for Supabase Storage domains in `next.config.js`
 
 Copy `.env.local.example` to `.env.local` for local development.
+
+### End-to-end scenarios
+
+`yarn staging` starts a local environment with demo data and `yarn e2e` runs the Playwright scenarios in `e2e/`. See `docs/pruebas-e2e.md` before adding one.

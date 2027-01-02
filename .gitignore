@@ -14,6 +14,8 @@ jspm_packages/
 
 # Next.js build output
 .next/
+.next-staging/
+.next-e2e/
 out/
 
 # Production
@@ -21,6 +23,9 @@ build/
 
 # Testing
 coverage/
+test-results/
+playwright-report/
+e2e/.auth/
 
 # Misc
 .DS_Store

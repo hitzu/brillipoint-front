@@ -20,6 +20,8 @@ const apiBaseUrl =
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Lets `yarn staging` and `yarn e2e` run next to `yarn dev`.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   experimental: {
     // Aquí puedes habilitar características experimentales si es necesario
   },

@@ -25,7 +25,7 @@ export default defineConfig({
     //   // @vitest-environment jsdom
     environment: "node",
     setupFiles: [r("src/test/setup.ts")],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.mjs"],
     // party/* keeps its existing node:test runner (npm run test:party).
     exclude: ["node_modules", ".next", "src/features/party/**"],
   },
