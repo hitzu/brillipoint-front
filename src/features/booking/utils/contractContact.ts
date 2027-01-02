@@ -17,7 +17,7 @@ export const toPublicContact = (value: string): PublicContractContact =>
 /** The API already masks it; a raw number never reaches the screen whole. */
 export const phoneHint = (phone: string | null | undefined): string | null => {
   const value = (phone ?? "").trim();
-  if (value.includes("*")) return value;
+  if (value.includes("*")) return /\d/.test(value) ? value : null;
   const digits = value.replace(/\D/g, "");
   if (!digits) return null;
   return `${"*".repeat(Math.max(digits.length - 4, 0))}${digits.slice(-4)}`;
@@ -25,5 +25,5 @@ export const phoneHint = (phone: string | null | undefined): string | null => {
 
 export const emailHint = (email: string | null | undefined): string | null => {
   const value = (email ?? "").trim();
-  return value.includes("*") ? value : null;
+  return value.includes("*") && value.includes("@") ? value : null;
 };
