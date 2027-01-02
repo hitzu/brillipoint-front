@@ -3,8 +3,8 @@ import storyStyles from "../../story/story.module.css";
 import { AboutSection } from "../components/AboutSection";
 import { ContactSection } from "../components/ContactSection";
 import { EventSearchForm } from "../components/EventSearchForm";
+import { ExternalLink } from "../components/ExternalLink";
 import { FaqSection } from "../components/FaqSection";
-import { GallerySection } from "../components/GallerySection";
 import { HomeCarousel } from "../components/HomeCarousel";
 import { HomeHeader } from "../components/HomeHeader";
 import { ServicesSection } from "../components/ServicesSection";
@@ -14,6 +14,7 @@ import {
   HOME_SHARE_IMAGE,
   HOME_SITE_URL,
   HOME_TITLE,
+  HOME_WHATSAPP_LINKS,
 } from "../constants";
 import styles from "../home.module.css";
 
@@ -47,9 +48,14 @@ export const HomePage = () => (
           <EventSearchForm />
         </div>
         <HomeCarousel />
+        <div className={styles.invite}>
+          <p>¿Te gustó? Llévalo a tu evento</p>
+          <ExternalLink href={HOME_WHATSAPP_LINKS.quote} className={styles.secondary}>
+            Cotiza tu evento
+          </ExternalLink>
+        </div>
       </section>
       <ServicesSection />
-      <GallerySection />
       <AboutSection />
       <TestimonialsSection />
       <FaqSection />

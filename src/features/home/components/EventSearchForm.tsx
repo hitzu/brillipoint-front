@@ -4,6 +4,7 @@ import { lookupEvent } from "../../../api/services/partyPublicService";
 import { appendSourceToPath } from "../../party/utils/sourceTracking";
 import { HOME_WHATSAPP_LINKS } from "../constants";
 import styles from "../home.module.css";
+import { ExternalLink } from "./ExternalLink";
 
 const MESSAGES = {
   keyRequired: "Escribe el código del evento para ver tus fotos.",
@@ -17,7 +18,7 @@ const MESSAGES = {
 } as const;
 
 type Problem =
-  | { field: "key" | "session"; message: string; help?: boolean }
+  | { field: "key" | "session"; message: string }
   | { field: "form"; message: string }
   | { field: "gallery"; message: string; eventToken: string };
 
@@ -30,7 +31,7 @@ const statusOf = (error: unknown) =>
 const problemFor = (error: unknown): Problem => {
   switch (statusOf(error)) {
     case 404:
-      return { field: "key", message: MESSAGES.keyNotFound, help: true };
+      return { field: "key", message: MESSAGES.keyNotFound };
     case 429:
       return { field: "form", message: MESSAGES.tooManySearches };
     default:
@@ -157,16 +158,6 @@ export const EventSearchForm = () => {
       {problem ? (
         <div id={messageId} role="alert" className={styles.problem}>
           <p>{problem.message}</p>
-          {problem.field === "key" && problem.help ? (
-            <a
-              className={styles.helpLink}
-              href={HOME_WHATSAPP_LINKS.missingPhotos}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Escríbenos por WhatsApp para ayudarte
-            </a>
-          ) : null}
           {problem.field === "gallery" ? (
             <button
               type="button"
@@ -178,6 +169,10 @@ export const EventSearchForm = () => {
           ) : null}
         </div>
       ) : null}
+
+      <ExternalLink href={HOME_WHATSAPP_LINKS.missingPhotos} className={styles.helpLink}>
+        ¿No encuentras tus fotos? Escríbenos por WhatsApp
+      </ExternalLink>
     </form>
   );
 };

@@ -65,6 +65,17 @@ export const HOME_CAROUSEL_PHOTOS: HomePhoto[] = [
   },
 ];
 
+/** First frame of the setup video. */
+const SETUP_PHOTO: HomePhoto = {
+  src: "/home/montaje-jardin.jpg",
+  width: 478,
+  height: 850,
+  alt: "Telón rojo drapeado y alfombra roja montados de noche en un jardín",
+};
+
+/** Placeholder until there is an authorized photo of guests posing. */
+export const HOME_PHOTOBOOTH_PHOTOS: HomePhoto[] = [SETUP_PHOTO];
+
 export const HOME_GLITTER_PHOTOS: HomePhoto[] = [
   {
     src: "/home/glitter-bar-mesa.jpg",
@@ -74,33 +85,12 @@ export const HOME_GLITTER_PHOTOS: HomePhoto[] = [
   },
 ];
 
-export const HOME_ABOUT_PHOTOS: HomePhoto[] = [
-  {
-    src: "/story/v0-ipad-booth.jpg",
-    width: 816,
-    height: 1000,
-    alt: "El primer photobooth: un iPad en un pedestal con luz, de noche en un evento en un jardín",
-  },
-  {
-    src: "/story/v1-enclosure.jpg",
-    width: 562,
-    height: 1000,
-    alt: "Photobooth de madera con el logo de Brillipoint frente a un muro verde",
-  },
-];
+export type HomeVideo = { src: string; label: string; poster: HomePhoto };
 
-/** An empty src shows only the fallback capture. */
-export const HOME_GALLERY_VIDEO = {
-  src: "/home/gallery-babyshower.mp4",
-  width: 288,
-  height: 640,
-  label: "Recorrido por la galería digital del baby shower en un celular",
-  fallback: {
-    src: "/story/gallery-babyshower-hero.jpg",
-    width: 540,
-    height: 985,
-    alt: "Captura de la galería digital del baby shower",
-  },
+export const HOME_ABOUT_VIDEO: HomeVideo = {
+  src: "/home/montaje-jardin.mp4",
+  label: "Recorrido por un montaje de Brillipoint: telón, alfombra roja, photobooth y accesorios",
+  poster: SETUP_PHOTO,
 };
 
 /** Placeholders, visible only with ?testimonios=true. Replace with real, authorized ones. */

@@ -28,6 +28,7 @@ const KEY_REQUIRED = "Escribe el código del evento para ver tus fotos.";
 const HELP_HREF = `https://wa.me/5212215775211?text=${encodeURIComponent(
   "Hola, Brillipoint. No encuentro las fotos de mi evento. Nombre del evento: , fecha: ",
 )}`;
+const HELP_NAME = "¿No encuentras tus fotos? Escríbenos por WhatsApp";
 const SECTION_IDS = ["buscar", "servicios", "galeria", "nosotros", "testimonios", "preguntas", "contacto"];
 const reducedMotion = (query: string) => ({
   matches: query.includes("prefers-reduced-motion"),
@@ -66,6 +67,17 @@ describe("HomePage search", () => {
     expect(sessionField().required).toBe(false);
     expect(sessionField().getAttribute("inputmode")).toBe("numeric");
     expect(screen.getByRole("button", { name: "Ver mis fotos" })).toBeTruthy();
+  });
+
+  it("offers help on WhatsApp before searching, after the button", () => {
+    render(<HomePage />);
+
+    const help = screen.getByRole("link", { name: HELP_NAME });
+    expect(help.getAttribute("href")).toBe(HELP_HREF);
+    expect(help.getAttribute("target")).toBe("_blank");
+    expect(help.getAttribute("rel")).toContain("noopener");
+    const submit = screen.getByRole("button", { name: "Ver mis fotos" });
+    expect(submit.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("opens the session when the number matches one session", async () => {
@@ -142,10 +154,7 @@ describe("HomePage search", () => {
 
     const message = await screen.findByText(NOT_FOUND_KEY);
     expect(message.closest("[role='alert']")).toBeTruthy();
-    const help = screen.getByRole("link", { name: "Escríbenos por WhatsApp para ayudarte" });
-    expect(help.getAttribute("href")).toBe(HELP_HREF);
-    expect(help.getAttribute("target")).toBe("_blank");
-    expect(help.getAttribute("rel")).toContain("noopener");
+    expect(document.querySelectorAll(`a[href="${HELP_HREF}"]`)).toHaveLength(1);
     const submit = screen.getByRole("button", { name: "Ver mis fotos" });
     expect(
       submit.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -177,14 +186,14 @@ describe("HomePage search", () => {
 
   it("tells the person when the search itself failed", async () => {
     mockedLookup.mockRejectedValueOnce(new Error("Network Error"));
-    const { container } = render(<HomePage />);
+    render(<HomePage />);
 
     search("local-event-1");
 
     expect(
       await screen.findByText(FAILED),
     ).toBeTruthy();
-    expect(container.querySelector(`a[href="${HELP_HREF}"]`)).toBeNull();
+    expect(document.querySelectorAll(`a[href="${HELP_HREF}"]`)).toHaveLength(1);
     expect(keyField().getAttribute("aria-invalid")).toBe("false");
     expect(keyField().value).toBe("local-event-1");
   });
@@ -263,14 +272,13 @@ describe("HomePage sections", () => {
     expect(Array.from(container.querySelectorAll("[id]"))
       .map((node) => node.id)
       .filter((id) => SECTION_IDS.includes(id))).toEqual([
-      "buscar", "servicios", "galeria", "nosotros", "preguntas", "contacto",
+      "buscar", "servicios", "nosotros", "preguntas", "contacto",
     ]);
     expect(screen.queryByText("Lo cuentan quienes ya lo vivieron")).toBeNull();
     const menu = screen.getByRole("navigation", { name: "Principal" });
     expect(Array.from(menu.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")]))
       .toEqual([
         ["Servicios", "#servicios"],
-        ["Galería digital", "#galeria"],
         ["Quiénes somos", "#nosotros"],
         ["Preguntas", "#preguntas"],
       ]);
@@ -280,7 +288,6 @@ describe("HomePage sections", () => {
     render(<HomePage />);
 
     const links: [string, string][] = [
-      ["Cotiza tu evento", QUOTE],
       ["Escríbenos por WhatsApp", QUOTE],
       ["Pregunta por el Photobooth", wa("Hola, Brillipoint. Me interesa el Photobooth. Fecha: , lugar: ")],
       ["Pregunta por el Glitter Bar", wa("Hola, Brillipoint. Me interesa el Glitter Bar. Fecha: , lugar: ")],
@@ -291,6 +298,38 @@ describe("HomePage sections", () => {
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toContain("noopener");
     }
+  });
+
+  it("invites to quote in the header and again after the carousel", () => {
+    render(<HomePage />);
+
+    const [header, invite, ...rest] = screen.getAllByRole("link", { name: "Cotiza tu evento" });
+    expect(rest).toHaveLength(0);
+    expect(screen.getByRole("banner").contains(header)).toBe(true);
+    expect(invite.getAttribute("href")).toBe(QUOTE);
+    expect(header.getAttribute("href")).toBe(QUOTE);
+    expect(invite.getAttribute("target")).toBe("_blank");
+    expect(invite.getAttribute("rel")).toContain("noopener");
+    expect(screen.getByText("¿Te gustó? Llévalo a tu evento")).toBeTruthy();
+    const carousel = screen.getByRole("region", { name: "Fotos de Brillipoint" });
+    const services = screen.getByRole("region", { name: "Servicios" });
+    expect(carousel.compareDocumentPosition(invite) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(invite.compareDocumentPosition(services) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("describes each service with a photo and no packages", () => {
+    const { container } = render(<HomePage />);
+    const services = screen.getByRole("region", { name: "Servicios" });
+
+    expect(Array.from(services.querySelectorAll("img")).map(imagePath)).toEqual([
+      "/home/montaje-jardin.jpg",
+      "/home/glitter-bar-mesa.jpg",
+    ]);
+    expect(services.textContent).toContain(
+      "Sus fotos también quedan en una galería digital con el nombre de tu evento.",
+    );
+    expect(container.textContent).not.toMatch(/Little Moments|Instants|Extras|Tattoo Station|Gems Station/);
+    expect(container.querySelector('a[href="#galeria"]')).toBeNull();
   });
 
   it("gives the team a header link to the app in the same tab", () => {
@@ -321,7 +360,7 @@ describe("HomePage sections", () => {
     const { container } = render(<HomePage />);
     const images = Array.from(container.querySelectorAll("img"));
 
-    expect(images.length).toBeGreaterThan(8);
+    expect(images.length).toBeGreaterThan(6);
     for (const img of images) {
       expect(existsSync(publicFile(imagePath(img)))).toBe(true);
       expect(img.getAttribute("alt")).toBeTruthy();
@@ -434,7 +473,7 @@ describe("HomePage carousel", () => {
   });
 });
 
-describe("HomePage gallery video", () => {
+describe("HomePage setup video", () => {
   let show: (visible: boolean) => void;
   const play = vi.fn(() => Promise.resolve());
   const pause = vi.fn();
@@ -465,6 +504,8 @@ describe("HomePage gallery video", () => {
   it("is silent, deferred and plays only while on screen", () => {
     render(<HomePage />);
 
+    expect(screen.getByRole("region", { name: /Más que una foto/ }).contains(video())).toBe(true);
+    expect(video().getAttribute("src")).toBe("/home/montaje-jardin.mp4");
     expect(video().muted).toBe(true);
     expect(video().loop).toBe(true);
     expect(video().getAttribute("preload")).toBe("none");
@@ -499,14 +540,15 @@ describe("HomePage gallery video", () => {
     expect(play).toHaveBeenCalled();
   });
 
-  it("falls back to a still capture when the video cannot load", () => {
+  it("falls back to a still photo when the video cannot load", () => {
     render(<HomePage />);
 
     fireEvent.error(video());
     expect(document.querySelector("video")).toBeNull();
     expect(screen.queryByRole("button", { name: /video/ })).toBeNull();
-    const capture = screen.getByAltText(/galería digital del baby shower/i);
-    expect(imagePath(capture)).toBe("/story/gallery-babyshower-hero.jpg");
+    const about = screen.getByRole("region", { name: /Más que una foto/ });
+    const photo = about.querySelector("img") as HTMLImageElement;
+    expect(imagePath(photo)).toBe("/home/montaje-jardin.jpg");
   });
 });
 

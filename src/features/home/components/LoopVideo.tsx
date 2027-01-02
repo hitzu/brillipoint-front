@@ -1,11 +1,11 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { HOME_GALLERY_VIDEO } from "../constants";
+import type { HomeVideo } from "../constants";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import styles from "../home.module.css";
 
-export const GalleryVideo = () => {
-  const { src, width, height, label, fallback } = HOME_GALLERY_VIDEO;
+/** Silent looping video that plays only on screen and can be paused. */
+export const LoopVideo = ({ src, label, poster }: HomeVideo) => {
   const ref = useRef<HTMLVideoElement>(null);
   const reducedMotion = useReducedMotion();
   const [wantsPlay, setWantsPlay] = useState<boolean | null>(null);
@@ -29,32 +29,30 @@ export const GalleryVideo = () => {
     else video.pause();
   }, [visible, playing]);
 
-  if (!src || failed) {
+  if (failed) {
     return (
-      <div className={styles.phone}>
-        <Image {...fallback} alt={fallback.alt} sizes="280px" className={styles.screen} />
+      <div className={styles.videoBlock}>
+        <Image {...poster} alt={poster.alt} sizes="300px" className={styles.video} />
       </div>
     );
   }
 
   return (
     <div className={styles.videoBlock}>
-      <div className={styles.phone}>
-        <video
-          ref={ref}
-          src={src}
-          poster={fallback.src}
-          width={width}
-          height={height}
-          aria-label={label}
-          className={styles.screen}
-          muted
-          loop
-          playsInline
-          preload="none"
-          onError={() => setFailed(true)}
-        />
-      </div>
+      <video
+        ref={ref}
+        src={src}
+        poster={poster.src}
+        width={poster.width}
+        height={poster.height}
+        aria-label={label}
+        className={styles.video}
+        muted
+        loop
+        playsInline
+        preload="none"
+        onError={() => setFailed(true)}
+      />
       <button type="button" className={styles.videoToggle} onClick={() => setWantsPlay(!playing)}>
         {playing ? "Pausar video" : "Reproducir video"}
       </button>

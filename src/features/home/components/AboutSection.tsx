@@ -1,6 +1,6 @@
-import Image from "next/image";
-import { HOME_ABOUT_PHOTOS } from "../constants";
+import { HOME_ABOUT_VIDEO } from "../constants";
 import styles from "../home.module.css";
+import { LoopVideo } from "./LoopVideo";
 
 export const AboutSection = () => (
   <section id="nosotros" className={`${styles.section} ${styles.warm}`} aria-labelledby="home-about-title">
@@ -18,17 +18,7 @@ export const AboutSection = () => (
           traslado.
         </p>
       </div>
-      <div className={styles.aboutPhotos}>
-        {HOME_ABOUT_PHOTOS.map((photo) => (
-          <Image
-            key={photo.src}
-            {...photo}
-            alt={photo.alt}
-            sizes="(min-width: 860px) 280px, 50vw"
-            className={styles.photo}
-          />
-        ))}
-      </div>
+      <LoopVideo {...HOME_ABOUT_VIDEO} />
     </div>
   </section>
 );

@@ -240,6 +240,13 @@
   color: var(--ink);
 }
 
+a.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .status:empty {
   display: none;
 }
@@ -256,6 +263,13 @@
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.invite {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
 }
 
 .slides {
@@ -357,24 +371,7 @@
   line-height: 1.5;
 }
 
-.packages {
-  display: grid;
-  width: 100%;
-  padding: 0;
-  list-style: none;
-}
-
-.packages li {
-  padding-block: 16px;
-  border-top: 1px solid var(--rule);
-}
-
-.packages p,
-.steps p {
-  color: var(--muted);
-}
-
-.glitterPhotos {
+.servicePhotos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
@@ -388,7 +385,7 @@
   object-fit: cover;
 }
 
-.glitterPhotos .photo {
+.servicePhotos .photo {
   aspect-ratio: 3 / 4;
 }
 
@@ -407,55 +404,18 @@
   gap: 20px;
 }
 
-.steps {
-  display: grid;
-  gap: 20px;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-
-.steps li {
-  display: grid;
-  grid-template-columns: 36px 1fr;
-  column-gap: 12px;
-  counter-increment: step;
-}
-
-.steps li::before {
-  content: counter(step);
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--gold-500);
-  color: var(--on-gold);
-  font-weight: 500;
-}
-
 .videoBlock {
   display: grid;
   justify-items: center;
   gap: 12px;
 }
 
-.phone {
-  width: min(280px, 100%);
-  margin: 0 auto;
-  padding: 10px;
-  border-radius: 36px;
-  background: #0c0b0a;
-}
-
-.screen {
+/* The clip is 478px wide; a larger size would look blurry. */
+.video {
   display: block;
-  width: 100%;
+  width: min(300px, 100%);
   height: auto;
-  aspect-ratio: 288 / 640;
-  border-radius: 26px;
-  object-fit: contain;
+  border-radius: 24px;
 }
 
 .videoToggle {
@@ -477,16 +437,6 @@
   font-size: 0.9em;
   font-weight: 400;
   line-height: 1.5;
-}
-
-.aboutPhotos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.aboutPhotos .photo {
-  aspect-ratio: 3 / 4;
 }
 
 .testimonials {
@@ -613,6 +563,10 @@
     align-items: center;
     gap: 56px;
     padding-block: 48px 80px;
+  }
+
+  .invite {
+    grid-column: 1 / -1;
   }
 
   .services {

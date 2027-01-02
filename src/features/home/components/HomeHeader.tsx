@@ -6,7 +6,6 @@ import { ExternalLink } from "./ExternalLink";
 
 const MENU = [
   { label: "Servicios", href: "#servicios" },
-  { label: "Galería digital", href: "#galeria" },
   { label: "Quiénes somos", href: "#nosotros" },
   { label: "Preguntas", href: "#preguntas" },
 ];
