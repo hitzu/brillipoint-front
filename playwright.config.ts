@@ -15,7 +15,9 @@ export default defineConfig({
   timeout: 90_000,
   // `next dev` compiles each page on its first visit.
   expect: { timeout: 30_000 },
-  reporter: "list",
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }]]
+    : "list",
   use: {
     ...devices["Desktop Chrome"],
     baseURL,

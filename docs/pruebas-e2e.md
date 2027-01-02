@@ -22,6 +22,13 @@ Los dos ambientes usan bases, puertos y carpetas distintas: pueden correr a la v
 
 `yarn e2e` acepta los argumentos de Playwright: `yarn e2e contracts`, `yarn e2e --headed` o `yarn e2e --trace on`.
 
+## En GitHub
+
+En cada PR y en cada push a `main` corren `yarn test` y `yarn e2e`, este último contra la rama `main` de la API.
+
+- Si falla `yarn test`, no se publica.
+- Si falla `yarn e2e`, la corrida queda en rojo pero la publicación sigue. Descarga `playwright-report` desde la corrida para ver qué pasó. Será obligatorio tras 20 corridas seguidas sin fallas al azar.
+
 ## Agregar un escenario
 
 1. Crea `e2e/<flujo>.spec.ts` e importa `test`, `expect` y `DEMO` de `./fixtures`. La página ya abre con la sesión del staff. Para una pantalla pública, agrega `test.use({ storageState: { cookies: [], origins: [] } })`.

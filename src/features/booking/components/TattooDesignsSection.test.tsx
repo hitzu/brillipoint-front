@@ -317,6 +317,13 @@ describe("TattooDesignsSection", () => {
       fireEvent.change(input, { target: { files } });
     };
 
+    // The button ignores clicks until the image is ready to crop.
+    const confirmCrop = async () => {
+      const button = await screen.findByRole("button", { name: "Listo" });
+      await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+      fireEvent.click(button);
+    };
+
     const mockUploads = () => {
       let n = 0;
       service.createPublicPrepProfileUploadUrl.mockImplementation(async () => {
@@ -351,7 +358,7 @@ describe("TattooDesignsSection", () => {
       const original = png("diseno.png");
 
       await chooseFiles([original]);
-      fireEvent.click(await screen.findByRole("button", { name: "Listo" }));
+      await confirmCrop();
 
       await waitFor(() =>
         expect(service.setPublicPrepProfileTattooDesigns).toHaveBeenCalledTimes(1),
@@ -394,7 +401,7 @@ describe("TattooDesignsSection", () => {
       render(<TattooDesignsSection contractToken="tok" />);
 
       await chooseFiles([original]);
-      fireEvent.click(await screen.findByRole("button", { name: "Listo" }));
+      await confirmCrop();
 
       await waitFor(() =>
         expect(service.setPublicPrepProfileTattooDesigns).toHaveBeenCalledTimes(1),
@@ -427,7 +434,7 @@ describe("TattooDesignsSection", () => {
       await chooseFiles([png("primera.png"), png("segunda.png")]);
       fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
       expect(await screen.findByText("Imagen 2 de 2")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Listo" }));
+      await confirmCrop();
 
       await waitFor(() =>
         expect(service.setPublicPrepProfileTattooDesigns).toHaveBeenCalledTimes(1),

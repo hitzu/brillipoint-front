@@ -33,11 +33,103 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL || 'https://bookandsign-api.onrender.com' }}
 
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "yarn"
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Run tests
+        run: yarn test
+
+  # Only warns for now: deploy does not wait for it.
+  e2e:
+    name: End-to-end Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      # Side by side, where yarn e2e looks for the API by default.
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          path: front
+
+      - name: Checkout API
+        uses: actions/checkout@v4
+        with:
+          repository: hitzu/brillipoint-api
+          path: bookandsign-api
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: front/.nvmrc
+          cache: "yarn"
+          cache-dependency-path: front/yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install API dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: bookandsign-api
+
+      - name: Install browser
+        run: yarn playwright install --with-deps chromium
+
+      - name: Run scenarios
+        run: yarn e2e --trace off
+
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: front/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
   deploy:
     name: Deploy to Vercel
     runs-on: ubuntu-latest
     environment: production
-    needs: build
+    # Add e2e here once it passes 20 runs in a row without random failures.
+    needs: [build, test]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
