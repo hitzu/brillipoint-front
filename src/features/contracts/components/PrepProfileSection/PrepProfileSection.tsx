@@ -1,24 +1,34 @@
 import { useEffect, useState } from "react";
 import { Spinner } from "react-bootstrap";
 import { getStaffPrepProfile } from "../../../../api/services/prepProfileService";
-import { PrepProfileAnswers } from "../../../../interfaces";
+import { PrepProfileStaffResponse } from "../../../../interfaces";
 import { SectionCard } from "../SectionCard";
 import { PrepProfileAnswersView } from "./PrepProfileAnswersView";
+import { TattoosView, hasSavedTattoos } from "./TattoosView";
 
+function LoadError({ children }: { children: string }) {
+  return (
+    <div role="alert" className="text-danger">
+      {children}
+    </div>
+  );
+}
+
+/** The client's answers and tattoos: two cards fed by one request. */
 export function PrepProfileSection({ contractId }: { contractId: number }) {
-  const [answers, setAnswers] = useState<PrepProfileAnswers | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [profile, setProfile] = useState<PrepProfileStaffResponse | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    setAnswers(null);
-    setError(null);
+    setProfile(null);
+    setFailed(false);
     const load = async () => {
       try {
-        const profile = await getStaffPrepProfile(contractId);
-        if (!cancelled) setAnswers(profile.answers ?? {});
+        const loaded = await getStaffPrepProfile(contractId);
+        if (!cancelled) setProfile(loaded);
       } catch {
-        if (!cancelled) setError("No se pudieron cargar las respuestas.");
+        if (!cancelled) setFailed(true);
       }
     };
     void load();
@@ -27,19 +37,34 @@ export function PrepProfileSection({ contractId }: { contractId: number }) {
     };
   }, [contractId]);
 
+  const answers = profile?.answers ?? {};
+  const showTattoos =
+    profile !== null &&
+    (profile.includesTattooDesigns || hasSavedTattoos(answers));
+
   return (
-    <SectionCard title="Cuestionario">
-      {error ? (
-        <div role="alert" className="text-danger">
-          {error}
-        </div>
-      ) : answers === null ? (
-        <Spinner animation="border" size="sm" role="status">
-          <span className="visually-hidden">Cargando...</span>
-        </Spinner>
-      ) : (
-        <PrepProfileAnswersView answers={answers} />
-      )}
-    </SectionCard>
+    <>
+      {failed ? (
+        <SectionCard title="Tatuajes">
+          <LoadError>No se pudieron cargar los tatuajes.</LoadError>
+        </SectionCard>
+      ) : showTattoos ? (
+        <SectionCard title="Tatuajes">
+          <TattoosView answers={answers} />
+        </SectionCard>
+      ) : null}
+
+      <SectionCard title="Cuestionario">
+        {failed ? (
+          <LoadError>No se pudieron cargar las respuestas.</LoadError>
+        ) : profile === null ? (
+          <Spinner animation="border" size="sm" role="status">
+            <span className="visually-hidden">Cargando...</span>
+          </Spinner>
+        ) : (
+          <PrepProfileAnswersView answers={answers} />
+        )}
+      </SectionCard>
+    </>
   );
 }

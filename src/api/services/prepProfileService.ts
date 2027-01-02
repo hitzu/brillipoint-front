@@ -3,6 +3,7 @@ import {
   PatchPrepProfileAnswersPayload,
   PrepProfileAnswerPatchItem,
   PrepProfilePublicResponse,
+  PrepProfileStaffResponse,
   PrepProfileUploadUrlPayload,
   PrepProfileUploadUrlResponse,
 } from "../../interfaces";
@@ -143,9 +144,9 @@ export const setPublicPrepProfileTattooDesigns = async (params: {
 /** Staff read (authenticated): answers with signed asset urls, no client phone. */
 export const getStaffPrepProfile = async (
   contractId: number,
-): Promise<PrepProfilePublicResponse> => {
+): Promise<PrepProfileStaffResponse> => {
   try {
-    const response = await axiosInstanceWithToken.get<PrepProfilePublicResponse>(
+    const response = await axiosInstanceWithToken.get<PrepProfileStaffResponse>(
       `/contracts/${contractId}/prep-profile`,
     );
     return response.data;

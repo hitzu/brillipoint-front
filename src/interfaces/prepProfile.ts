@@ -23,6 +23,10 @@ export interface PrepProfilePublicResponse {
   locked: Record<string, boolean>;
 }
 
+export interface PrepProfileStaffResponse extends PrepProfilePublicResponse {
+  includesTattooDesigns: boolean;
+}
+
 export type PrepProfileAnswerPatchItem = {
   questionId: string;
   value: PrepProfileAnswerValue;
