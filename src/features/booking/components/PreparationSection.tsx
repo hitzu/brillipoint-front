@@ -8,11 +8,14 @@ import {
   stripSocialPrefix,
   getSocialIndex,
 } from "./questions";
-import { usePublicContractPhoneGate } from "../hooks/usePublicContractPhoneGate";
+import { usePublicContractAccess } from "../hooks/usePublicContractAccess";
+import { ContractAccessForm } from "./ContractAccessForm";
 import {
   PrepAssetMetadata,
   PrepProfileAnswerPatchItem,
   PrepProfileAnswers,
+  PrepProfilePublicResponse,
+  PublicContractContact,
 } from "../../../interfaces";
 import {
   getPublicPrepProfile,
@@ -28,7 +31,9 @@ import {
 
 type Props = {
   contractToken?: string;
+  /** Masked contacts registered in the contract, shown as hints. */
   phone?: string;
+  email?: string;
   mode?: "public" | "admin";
   view?: "all" | "bride" | "social";
 };
@@ -170,21 +175,11 @@ type ToastState = { message: string; variant: "success" | "error" };
 export function PreparationSection({
   contractToken,
   phone,
+  email,
   mode = "public",
   view = "all",
 }: Props) {
   const QUESTIONS = PREP_PROFILE_QUESTIONS;
-
-  const maskPhoneHint = (raw?: string): string | null => {
-    const digits = (raw ?? "").toString().replace(/\D/g, "");
-    if (!digits) return null;
-    if (digits.length <= 4) return digits;
-    return `${"*".repeat(digits.length - 4)}${digits.slice(-4)}`;
-  };
-
-  const maskedPhoneHint = useMemo(() => {
-    return maskPhoneHint(phone);
-  }, [phone]);
 
   const [answers, setAnswers] = useState<PrepProfileAnswers>({});
   // Keep a mutable pointer to the latest answers so async callbacks (e.g. uploads)
@@ -217,7 +212,6 @@ export function PreparationSection({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isAuthorizing, setIsAuthorizing] = useState(false);
   const [uploadingByQuestionId, setUploadingByQuestionId] = useState<
     Record<string, boolean>
   >({});
@@ -375,20 +369,16 @@ export function PreparationSection({
     toastTimeoutRef.current = window.setTimeout(() => setToast(null), ms);
   };
 
-  const storageKey = useMemo(() => {
-    if (!contractToken) return null;
-    return `prep-profile:phone:${contractToken}`;
-  }, [contractToken]);
+  const applyProfile = (profile: PrepProfilePublicResponse) => {
+    const nextAnswers = profile.answers ?? {};
+    lastSyncedAnswersRef.current = nextAnswers;
+    setAnswers(nextAnswers);
+    setLocked(profile.locked ?? {});
+    setPendingChanges([]);
+  };
 
-  const {
-    authError,
-    setAuthError,
-    phoneInput,
-    setPhoneInput,
-    verifiedPhone,
-    setVerifiedPhone,
-  } = usePublicContractPhoneGate({
-    storageKey,
+  const { contact, rejectContact, form } = usePublicContractAccess({
+    contractToken,
     onReset: () => {
       lastSyncedAnswersRef.current = {};
       setAnswers({});
@@ -397,9 +387,10 @@ export function PreparationSection({
       setFieldErrors({});
       setActiveTab(view === "social" ? "social" : "bride");
     },
+    onAuthorized: applyProfile,
   });
 
-  const canUsePublicApi = Boolean(contractToken && verifiedPhone);
+  const canUsePublicApi = Boolean(contractToken && contact);
   const isUploadingAny = useMemo(() => {
     return Object.values(uploadingByQuestionId).some(Boolean);
   }, [uploadingByQuestionId]);
@@ -419,13 +410,9 @@ export function PreparationSection({
     if (!canUsePublicApi) return;
     const profile = await getPublicPrepProfile({
       contractToken: contractToken as string,
-      phone: verifiedPhone as string,
+      ...(contact as PublicContractContact),
     });
-    const nextAnswers = profile.answers ?? {};
-    lastSyncedAnswersRef.current = nextAnswers;
-    setAnswers(nextAnswers);
-    setLocked(profile.locked ?? {});
-    setPendingChanges([]);
+    applyProfile(profile);
   };
 
   useEffect(() => {
@@ -434,62 +421,16 @@ export function PreparationSection({
       try {
         setIsLoading(true);
         await refreshProfile();
-        setAuthError(null);
       } catch (_e: unknown) {
-        // If the phone/token combination is wrong, force re-auth.
-        if (typeof window !== "undefined" && storageKey) {
-          window.localStorage.removeItem(storageKey);
-        }
-        setVerifiedPhone(null);
-        setAuthError(
-          "No pudimos validar tu número. Verifica e intenta de nuevo.",
-        );
+        // If the contact/token combination is wrong, force re-auth.
+        rejectContact();
       } finally {
         setIsLoading(false);
       }
     };
 
     load();
-  }, [canUsePublicApi, contractToken, storageKey, verifiedPhone]);
-
-  const normalizePhone = (raw: string): string => {
-    return (raw ?? "").replace(/\D/g, "");
-  };
-
-  const authorizePhone = async () => {
-    if (!contractToken) return;
-    const normalized = normalizePhone(phoneInput);
-    if (!normalized) {
-      setAuthError("Ingresa tu número de celular.");
-      return;
-    }
-
-    try {
-      setIsAuthorizing(true);
-      setAuthError(null);
-
-      const profile = await getPublicPrepProfile({
-        contractToken,
-        phone: normalized,
-      });
-
-      if (typeof window !== "undefined" && storageKey) {
-        window.localStorage.setItem(storageKey, normalized);
-      }
-
-      setVerifiedPhone(normalized);
-      const nextAnswers = profile.answers ?? {};
-      lastSyncedAnswersRef.current = nextAnswers;
-      setAnswers(nextAnswers);
-      setLocked(profile.locked ?? {});
-      setPendingChanges([]);
-    } catch (_e: unknown) {
-      setVerifiedPhone(null);
-      setAuthError("Número incorrecto o no autorizado para este contrato.");
-    } finally {
-      setIsAuthorizing(false);
-    }
-  };
+  }, [canUsePublicApi, contractToken, contact, rejectContact]);
 
   const upsertPendingChange = (
     questionId: string,
@@ -532,7 +473,7 @@ export function PreparationSection({
     try {
       setIsSaving(true);
       if (!canUsePublicApi) {
-        showToast("Falta el token o el teléfono para guardar.", "error");
+        showToast("Falta confirmar tu celular o correo para guardar.", "error");
         return;
       }
 
@@ -563,7 +504,7 @@ export function PreparationSection({
 
       await patchPublicPrepProfileAnswers({
         contractToken: contractToken as string,
-        phone: verifiedPhone as string,
+        ...(contact as PublicContractContact),
         answers: pendingChanges,
       });
       trackReservationAction(RESERVATION_ACTIONS.PREP_ANSWERED);
@@ -603,7 +544,7 @@ export function PreparationSection({
     ) => PrepProfileAnswers[string];
   }) => {
     if (!canUsePublicApi) {
-      showToast("Falta el token o el teléfono para subir archivos.", "error");
+      showToast("Falta confirmar tu celular o correo para subir archivos.", "error");
       return;
     }
 
@@ -616,7 +557,7 @@ export function PreparationSection({
         const mime = f.type || "application/octet-stream";
         const uploadInfo = await createPublicPrepProfileUploadUrl({
           contractToken: contractToken as string,
-          phone: verifiedPhone as string,
+          ...(contact as PublicContractContact),
           payload: {
             questionId: qid,
             fileName: f.name,
@@ -644,7 +585,7 @@ export function PreparationSection({
 
       await patchPublicPrepProfileAnswer({
         contractToken: contractToken as string,
-        phone: verifiedPhone as string,
+        ...(contact as PublicContractContact),
         payload: {
           questionId: qid,
           value: nextValue,
@@ -1699,69 +1640,13 @@ export function PreparationSection({
         </section>
       ) : (
         <>
-          {!verifiedPhone ? (
-            <section className={styles.card} style={{ marginBottom: "1rem" }}>
-              <div style={{ display: "grid", gap: "0.75rem" }}>
-                <div
-                  style={{
-                    color: "rgba(255,255,255,0.96)",
-                    fontWeight: 900,
-                    fontSize: 16,
-                  }}
-                >
-                  Confirma tu número de celular
-                </div>
-                <div style={{ color: "rgba(255,255,255,0.72)", fontSize: 13 }}>
-                  Para acceder a tu ficha de preparación, necesitamos validar tu
-                  número.
-                </div>
-
-                <input
-                  className="form-control"
-                  type="tel"
-                  inputMode="numeric"
-                  placeholder="Ej: 2222232323"
-                  value={phoneInput}
-                  disabled={isAuthorizing}
-                  onChange={(e) => setPhoneInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void authorizePhone();
-                  }}
-                />
-
-                {maskedPhoneHint ? (
-                  <div
-                    style={{ color: "rgba(255,255,255,0.72)", fontSize: 13 }}
-                  >
-                    Número registrado en el contrato: {maskedPhoneHint}
-                  </div>
-                ) : null}
-
-                {authError ? (
-                  <div
-                    style={{
-                      color: "rgba(248, 113, 113, 0.95)",
-                      fontWeight: 800,
-                    }}
-                  >
-                    {authError}
-                  </div>
-                ) : null}
-
-                <button
-                  type="button"
-                  className={styles.btnPrimary}
-                  onClick={authorizePhone}
-                  disabled={isAuthorizing}
-                  style={{
-                    opacity: isAuthorizing ? 0.55 : 1,
-                    cursor: isAuthorizing ? "not-allowed" : "pointer",
-                  }}
-                >
-                  {isAuthorizing ? "Validando..." : "Continuar"}
-                </button>
-              </div>
-            </section>
+          {!contact ? (
+            <ContractAccessForm
+              {...form}
+              description="Para acceder a tu ficha de preparación, escribe el celular o el correo que registramos cuando levantamos tu contrato."
+              phone={phone}
+              email={email}
+            />
           ) : null}
 
           {toast ? (
@@ -1790,7 +1675,7 @@ export function PreparationSection({
             </div>
           ) : null}
 
-          {verifiedPhone ? (
+          {contact ? (
             <>
               {isLoading ? (
                 <section

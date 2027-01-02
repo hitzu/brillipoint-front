@@ -23,6 +23,10 @@ export interface PrepProfilePublicResponse {
   locked: Record<string, boolean>;
 }
 
+export interface PrepProfileStaffResponse extends PrepProfilePublicResponse {
+  includesTattooDesigns: boolean;
+}
+
 export type PrepProfileAnswerPatchItem = {
   questionId: string;
   value: PrepProfileAnswerValue;
@@ -51,3 +55,7 @@ export type PrepProfileUploadUrlResponse = {
   token: string;
 };
 
+/** What opens a public contract: its registered phone or its email, never both. */
+export type PublicContractContact =
+  | { phone: string; email?: undefined }
+  | { email: string; phone?: undefined };

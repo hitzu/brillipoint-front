@@ -101,7 +101,7 @@ afterEach(cleanup);
 describe("TattooDesignsSection", () => {
   it("keeps Continuar disabled until the phone has 10 digits", () => {
     render(<TattooDesignsSection contractToken="tok" phone="2222232323" />);
-    const input = screen.getByLabelText("Celular del contrato (10 dígitos)");
+    const input = screen.getByLabelText("Celular o correo del contrato");
     const button = screen.getByRole("button", { name: "Continuar" }) as HTMLButtonElement;
 
     expect(button.disabled).toBe(true);
@@ -109,20 +109,20 @@ describe("TattooDesignsSection", () => {
     expect(button.disabled).toBe(true);
     fireEvent.change(input, { target: { value: "2222232323" } });
     expect(button.disabled).toBe(false);
-    expect(screen.getByText(/Número registrado en el contrato: \*+2323/)).toBeTruthy();
+    expect(screen.getByText(/Celular registrado en el contrato: \*+2323/)).toBeTruthy();
   });
 
   it("asks for the phone first and rejects a wrong number", async () => {
     service.getPublicPrepProfile.mockRejectedValue(new Error("404"));
     render(<TattooDesignsSection contractToken="tok" phone="2222232323" />);
 
-    fireEvent.change(screen.getByLabelText("Celular del contrato (10 dígitos)"), {
+    fireEvent.change(screen.getByLabelText("Celular o correo del contrato"), {
       target: { value: "0000000000" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("Número incorrecto"),
+      expect(screen.getByRole("alert").textContent).toContain("Celular o correo incorrecto"),
     );
     expect(screen.queryByText(/Diseños de tatuajes/)).toBeNull();
   });
@@ -131,7 +131,7 @@ describe("TattooDesignsSection", () => {
     service.getPublicPrepProfile.mockResolvedValue(profile([asset(1), asset(2)]));
     render(<TattooDesignsSection contractToken="tok" phone="2222232323" />);
 
-    fireEvent.change(screen.getByLabelText("Celular del contrato (10 dígitos)"), {
+    fireEvent.change(screen.getByLabelText("Celular o correo del contrato"), {
       target: { value: "222-223-2323" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));

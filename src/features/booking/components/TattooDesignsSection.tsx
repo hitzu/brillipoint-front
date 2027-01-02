@@ -1,7 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { AxiosError } from "axios";
 import styles from "@assets/css/contract-public.module.css";
-import { PrepAssetMetadata, PrepProfilePublicResponse } from "../../../interfaces";
+import {
+  PrepAssetMetadata,
+  PrepProfilePublicResponse,
+  PublicContractContact,
+} from "../../../interfaces";
 import {
   createPublicPrepProfileUploadUrl,
   getPublicPrepProfile,
@@ -9,7 +13,7 @@ import {
   uploadPrepProfileFileToSignedUrl,
 } from "../../../api/services/prepProfileService";
 import { getTattooCatalog } from "../../../api/services/tattooCatalogService";
-import { usePublicContractPhoneGate } from "../hooks/usePublicContractPhoneGate";
+import { usePublicContractAccess } from "../hooks/usePublicContractAccess";
 import {
   getTattooClosingDay,
   TATTOO_CATALOG_QUESTION_ID,
@@ -23,6 +27,7 @@ import {
   deriveTattooSaveStatus,
   TattooSaveOutcome,
 } from "../utils/tattooSaveStatus";
+import { ContractAccessForm } from "./ContractAccessForm";
 import { TattooCropModal } from "./TattooCropModal";
 import { TattooDesignsView } from "./TattooDesignsView";
 import {
@@ -32,12 +37,12 @@ import {
 
 type Props = {
   contractToken?: string;
+  /** Masked contacts registered in the contract, shown as hints. */
   phone?: string;
+  email?: string;
   /** YYYY-MM-DD of the event booking, if the reservation has one. */
   eventDate?: string | null;
 };
-
-const normalizePhone = (raw: string): string => (raw ?? "").replace(/\D/g, "");
 
 const formatDay = (ymd: string): string => {
   const [year, month, day] = ymd.split("-").map(Number);
@@ -58,7 +63,12 @@ const toChosen = (profile: PrepProfilePublicResponse): TattooCatalogChoice[] => 
   return Array.isArray(value) ? (value as TattooCatalogChoice[]) : [];
 };
 
-export function TattooDesignsSection({ contractToken, phone, eventDate }: Props) {
+export function TattooDesignsSection({
+  contractToken,
+  phone,
+  email,
+  eventDate,
+}: Props) {
   const [designs, setDesigns] = useState<PrepAssetMetadata[]>([]);
   const [chosen, setChosen] = useState<TattooCatalogChoice[]>([]);
   const [catalog, setCatalog] = useState<TattooCatalogItem[]>([]);
@@ -70,24 +80,16 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
   const [saveOutcome, setSaveOutcome] = useState<TattooSaveOutcome>("none");
   // Images the client picked, waiting to pass through the crop step.
   const [pendingFiles, setPendingFiles] = useState<File[] | null>(null);
-  const [isAuthorizing, setIsAuthorizing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Same key as PreparationSection: a phone verified there is reused here.
-  const storageKey = useMemo(
-    () => (contractToken ? `prep-profile:phone:${contractToken}` : null),
-    [contractToken],
-  );
+  const applyProfile = useCallback((profile: PrepProfilePublicResponse) => {
+    setDesigns(toDesigns(profile));
+    setChosen(toChosen(profile));
+    setLocked(profile.locked?.[TATTOO_DESIGNS_QUESTION_ID] === true);
+  }, []);
 
-  const {
-    authError,
-    setAuthError,
-    phoneInput,
-    setPhoneInput,
-    verifiedPhone,
-    setVerifiedPhone,
-  } = usePublicContractPhoneGate({
-    storageKey,
+  const { contact, rejectContact, form } = usePublicContractAccess({
+    contractToken,
     onReset: () => {
       setDesigns([]);
       setChosen([]);
@@ -96,49 +98,33 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
       setSaveOutcome("none");
       setPendingFiles(null);
     },
+    onAuthorized: applyProfile,
   });
 
-  const applyProfile = useCallback((profile: PrepProfilePublicResponse) => {
-    setDesigns(toDesigns(profile));
-    setChosen(toChosen(profile));
-    setLocked(profile.locked?.[TATTOO_DESIGNS_QUESTION_ID] === true);
-  }, []);
-
   useEffect(() => {
-    if (!contractToken || !verifiedPhone) return;
+    if (!contractToken || !contact) return;
     let cancelled = false;
     const load = async () => {
       try {
         const profile = await getPublicPrepProfile({
           contractToken,
-          phone: verifiedPhone,
+          ...contact,
         });
         if (!cancelled) applyProfile(profile);
       } catch {
-        if (cancelled) return;
-        // Wrong token/phone pair: force re-auth.
-        if (storageKey) window.localStorage.removeItem(storageKey);
-        setVerifiedPhone(null);
-        setAuthError("Número incorrecto o no autorizado para este contrato.");
+        if (!cancelled) rejectContact();
       }
     };
     void load();
     return () => {
       cancelled = true;
     };
-  }, [
-    contractToken,
-    verifiedPhone,
-    storageKey,
-    applyProfile,
-    setVerifiedPhone,
-    setAuthError,
-  ]);
+  }, [contractToken, contact, applyProfile, rejectContact]);
 
-  // The catalog is public, but it is only shown after the phone gate. If it
+  // The catalog is public, but it is only shown after the access gate. If it
   // cannot be loaded the client can still upload their own designs.
   useEffect(() => {
-    if (!verifiedPhone) return;
+    if (!contact) return;
     let cancelled = false;
     const loadCatalog = async () => {
       try {
@@ -152,32 +138,7 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
     return () => {
       cancelled = true;
     };
-  }, [verifiedPhone]);
-
-  const authorizePhone = async () => {
-    if (!contractToken) return;
-    const normalized = normalizePhone(phoneInput);
-    if (!normalized) {
-      setAuthError("Ingresa tu número de celular.");
-      return;
-    }
-    try {
-      setIsAuthorizing(true);
-      setAuthError(null);
-      const profile = await getPublicPrepProfile({
-        contractToken,
-        phone: normalized,
-      });
-      if (storageKey) window.localStorage.setItem(storageKey, normalized);
-      setVerifiedPhone(normalized);
-      applyProfile(profile);
-    } catch {
-      setVerifiedPhone(null);
-      setAuthError("Número incorrecto o no autorizado para este contrato.");
-    } finally {
-      setIsAuthorizing(false);
-    }
-  };
+  }, [contact]);
 
   const saveDesigns = async (
     next: Array<{ path: string; mime: string }>,
@@ -185,7 +146,7 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
   ) => {
     const profile = await setPublicPrepProfileTattooDesigns({
       contractToken: contractToken as string,
-      phone: verifiedPhone as string,
+      ...(contact as PublicContractContact),
       assets: next,
       ...(catalogDesignIds === undefined ? {} : { catalogDesignIds }),
     });
@@ -206,7 +167,7 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
   // Validates the pick, then hands it to the crop step. Nothing is uploaded
   // until the client finishes (or skips) each image there.
   const addFiles = (files: File[]) => {
-    if (!contractToken || !verifiedPhone || files.length === 0) return;
+    if (!contractToken || !contact || files.length === 0) return;
     setErrorMessage(null);
     if (files.some((f) => !f.type.startsWith("image/"))) {
       setErrorMessage("Solo puedes subir imágenes.");
@@ -227,7 +188,7 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
   };
 
   const uploadFiles = async (files: File[]) => {
-    if (!contractToken || !verifiedPhone) return;
+    if (!contractToken || !contact) return;
     setIsBusy(true);
     setIsUploading(true);
     try {
@@ -236,7 +197,7 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
         const mime = file.type;
         const uploadInfo = await createPublicPrepProfileUploadUrl({
           contractToken,
-          phone: verifiedPhone,
+          ...contact,
           payload: {
             questionId: TATTOO_DESIGNS_QUESTION_ID,
             fileName: file.name,
@@ -317,76 +278,14 @@ export function TattooDesignsSection({ contractToken, phone, eventDate }: Props)
     );
   }
 
-  if (!verifiedPhone) {
-    const digits = (phone ?? "").replace(/\D/g, "");
-    const maskedPhoneHint = digits
-      ? `${"*".repeat(Math.max(digits.length - 4, 0))}${digits.slice(-4)}`
-      : null;
-    const canContinue = normalizePhone(phoneInput).length >= 10;
+  if (!contact) {
     return (
-      <section className={styles.card} style={{ marginBottom: "1rem" }}>
-        <div style={{ display: "grid", gap: "0.75rem" }}>
-          <h2
-            style={{
-              margin: 0,
-              color: "var(--bp-brown-1)",
-              fontWeight: 900,
-              fontSize: 18,
-            }}
-          >
-            Confirma tu número de celular
-          </h2>
-          <div style={{ color: "var(--bp-brown-2)", fontSize: 13 }}>
-            Esta sección está protegida. Escribe el celular que registramos
-            cuando levantamos tu contrato para subir o elegir tus diseños de
-            tatuajes.
-          </div>
-          <label
-            htmlFor="tattoo-phone"
-            style={{ color: "var(--bp-brown-1)", fontWeight: 800, fontSize: 14 }}
-          >
-            Celular del contrato (10 dígitos)
-          </label>
-          <input
-            id="tattoo-phone"
-            className="form-control"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel-national"
-            placeholder="Ej: 2222232323"
-            value={phoneInput}
-            disabled={isAuthorizing}
-            onChange={(e) => setPhoneInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && canContinue) void authorizePhone();
-            }}
-          />
-          {maskedPhoneHint ? (
-            <div style={{ color: "var(--bp-brown-2)", fontSize: 13 }}>
-              Número registrado en el contrato: {maskedPhoneHint}
-            </div>
-          ) : null}
-          {authError ? (
-            <div
-              role="alert"
-              style={{ color: "#b3261e", fontWeight: 800 }}
-            >
-              {authError}
-            </div>
-          ) : null}
-          <button
-            type="button"
-            className={styles.btnPrimary}
-            onClick={() => void authorizePhone()}
-            disabled={isAuthorizing || !canContinue}
-          >
-            {isAuthorizing ? "Validando..." : "Continuar"}
-          </button>
-          <div style={{ color: "var(--bp-brown-2)", fontSize: 13 }}>
-            ¿Ya no tienes ese número? Escríbenos por WhatsApp y lo actualizamos.
-          </div>
-        </div>
-      </section>
+      <ContractAccessForm
+        {...form}
+        description="Esta sección está protegida. Escribe el celular o el correo que registramos cuando levantamos tu contrato para subir o elegir tus diseños de tatuajes."
+        phone={phone}
+        email={email}
+      />
     );
   }
 

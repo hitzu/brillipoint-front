@@ -297,6 +297,7 @@ const ReservationPublicPage = ({ token }: Props) => {
                 <PreparationSection
                   contractToken={data?.contract?.token ?? token}
                   phone={data?.contract?.clientPhone ?? ""}
+                  email={data?.contract?.clientEmail ?? ""}
                   mode="public"
                   view="bride"
                 />
@@ -314,6 +315,7 @@ const ReservationPublicPage = ({ token }: Props) => {
                 <PreparationSection
                   contractToken={data?.contract?.token ?? token}
                   phone={data?.contract?.clientPhone ?? ""}
+                  email={data?.contract?.clientEmail ?? ""}
                   mode="public"
                   view="social"
                 />
@@ -331,6 +333,7 @@ const ReservationPublicPage = ({ token }: Props) => {
                 <TattooDesignsSection
                   contractToken={data?.contract?.token ?? token}
                   phone={data?.contract?.clientPhone ?? ""}
+                  email={data?.contract?.clientEmail ?? ""}
                   eventDate={getTattooEventDate(data?.bookings)}
                 />
               </Col>

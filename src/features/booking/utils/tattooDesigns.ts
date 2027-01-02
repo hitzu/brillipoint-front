@@ -37,6 +37,12 @@ export type TattooCatalogChoice = {
 // client can still change designs is 8 days before the event.
 const LAST_OPEN_DAYS_BEFORE_EVENT = 8;
 
+const normalizeName = (name: string | null | undefined): string =>
+  (name ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
 /**
  * The section is enabled by NAME, not by ids (ids differ between stages and
  * change when a product is recreated): any contracted product or paid extra
@@ -44,12 +50,17 @@ const LAST_OPEN_DAYS_BEFORE_EVENT = 8;
  * isTattooDesignsName in bookandsign-api; a stable product key is planned.
  */
 export const isTattooDesignsName = (name: string | null | undefined): boolean => {
-  const normalized = (name ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const normalized = normalizeName(name);
   return normalized.includes("tatuaj") && normalized.includes("personaliz");
 };
+
+/**
+ * Looser on purpose: the quoter catalog names them freely ("Tatuajes
+ * temporales"). Only at the start of a word, so "Estatua" does not count.
+ * Keep in sync with isSoldTattooName in bookandsign-api.
+ */
+const isSoldTattooName = (name: string | null | undefined): boolean =>
+  /\btatu/.test(normalizeName(name));
 
 type DeliveringLine = {
   /** The API's frozen product snapshot of the contract line. */
@@ -58,12 +69,21 @@ type DeliveringLine = {
   nameSnapshot?: string | null;
 };
 
-/** Packages and paid extras both deliver products, so either can enable the section. */
+type SoldItem = {
+  name: string;
+  components?: ReadonlyArray<{ name: string | null }>;
+};
+
+/**
+ * Packages and paid extras both deliver products, so either can enable the
+ * section. Contracts sold from the quoter list what was sold in `sale` instead.
+ */
 export const hasTattooDesignsInContract = (
   contract:
     | {
         packages?: ReadonlyArray<DeliveringLine>;
         extras?: ReadonlyArray<DeliveringLine>;
+        sale?: { items: ReadonlyArray<SoldItem> } | null;
       }
     | undefined,
 ): boolean => {
@@ -73,6 +93,11 @@ export const hasTattooDesignsInContract = (
     (contract?.packages ?? []).some(deliversTattoos) ||
     (contract?.extras ?? []).some(
       (line) => isTattooDesignsName(line.nameSnapshot) || deliversTattoos(line),
+    ) ||
+    (contract?.sale?.items ?? []).some(
+      (item) =>
+        isSoldTattooName(item.name) ||
+        (item.components ?? []).some((c) => isSoldTattooName(c.name)),
     )
   );
 };
