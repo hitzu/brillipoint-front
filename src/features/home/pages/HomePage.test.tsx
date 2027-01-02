@@ -322,7 +322,7 @@ describe("HomePage sections", () => {
     const services = screen.getByRole("region", { name: "Servicios" });
 
     expect(Array.from(services.querySelectorAll("img")).map(imagePath)).toEqual([
-      "/home/montaje-jardin.jpg",
+      "/story/v1-enclosure-backdrop.jpg",
       "/home/glitter-bar-mesa.jpg",
     ]);
     expect(services.textContent).toContain(

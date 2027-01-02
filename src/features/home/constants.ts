@@ -74,7 +74,14 @@ const SETUP_PHOTO: HomePhoto = {
 };
 
 /** Placeholder until there is an authorized photo of guests posing. */
-export const HOME_PHOTOBOOTH_PHOTOS: HomePhoto[] = [SETUP_PHOTO];
+export const HOME_PHOTOBOOTH_PHOTOS: HomePhoto[] = [
+  {
+    src: "/story/v1-enclosure-backdrop.jpg",
+    width: 900,
+    height: 1200,
+    alt: "Photobooth de madera de Brillipoint frente a un telón rojo con un letrero de neón y accesorios",
+  },
+];
 
 export const HOME_GLITTER_PHOTOS: HomePhoto[] = [
   {
